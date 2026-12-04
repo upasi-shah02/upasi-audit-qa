@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en" data-standalone="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cronin Industries — QA &amp; Commit Audit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html[data-standalone="light"] {
+      --bg: #ffffff;
+      --bg-subtle: #f7f8fa;
+      --surface: #ffffff;
+      --surface-2: #f1f3f6;
+      --fg: #111827;
+      --muted: #4b5563;
+      --border: #d9dee7;
+      --border-strong: #bfc7d4;
+      --accent: #f38020;
+      --accent-soft: #fff3e8;
+      --accent-dark: #c95800;
+      --success: #047857;
+      --warning: #b45309;
+      --error: #dc2626;
+      --info: #1d4ed8;
+      color-scheme: light;
+    }
+    html[data-standalone="dark"] {
+      --bg: #0c0e12;
+      --bg-subtle: #12161d;
+      --surface: #151a22;
+      --surface-2: #1e2430;
+      --fg: #f8fafc;
+      --muted: #cbd5e1;
+      --border: #2a3241;
+      --border-strong: #3b465b;
+      --accent: #f6821f;
+      --accent-soft: rgba(246, 130, 31, 0.14);
+      --accent-dark: #fb923c;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --info: #60a5fa;
+      color-scheme: dark;
+    }
+
+    /* Sharp architectural geometry — zero rounded corners */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Montserrat", system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .cf-topbar {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .cf-hero {
+      background:
+        linear-gradient(90deg, rgba(243, 128, 32, 0.07) 0%, transparent 45%),
+        repeating-linear-gradient(90deg, transparent, transparent 79px, color-mix(in srgb, var(--border) 35%, transparent) 80px),
+        var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      background: var(--surface);
+    }
+    @media (min-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .kpi-cell {
+      text-align: left;
+      width: 100%;
+      padding: 18px 20px;
+      background: var(--surface);
+      border: 0;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-top: 3px solid transparent;
+      cursor: pointer;
+      color: inherit;
+      font: inherit;
+      transition: background 0.14s ease, border-top-color 0.14s ease;
+    }
+    .kpi-cell:hover {
+      background: var(--bg-subtle);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .tag-bug {
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+      background: color-mix(in srgb, var(--warning) 10%, transparent);
+    }
+    .tag-scope {
+      color: var(--success);
+      border-color: color-mix(in srgb, var(--success) 45%, transparent);
+      background: color-mix(in srgb, var(--success) 10%, transparent);
+    }
+    .tag-reg {
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 50%, transparent);
+      background: color-mix(in srgb, var(--error) 10%, transparent);
+    }
+    .tag-info {
+      color: var(--info);
+      border-color: color-mix(in srgb, var(--info) 45%, transparent);
+      background: color-mix(in srgb, var(--info) 10%, transparent);
+    }
+    .tag-muted {
+      color: var(--muted);
+      border-color: var(--border);
+      background: var(--surface-2);
+      text-transform: none;
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .tab-btn {
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px 20px;
+      border: 0;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .tab-btn:last-child { border-right: 0; }
+    .tab-btn[aria-selected="true"] {
+      background: var(--fg);
+      color: var(--bg);
+      box-shadow: inset 0 -3px 0 var(--accent);
+    }
+    .tab-btn:hover:not([aria-selected="true"]) {
+      background: var(--bg-subtle);
+      color: var(--fg);
+    }
+
+    .seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .seg button {
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border: 0;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg button:last-child { border-right: 0; }
+    .seg button[aria-pressed="true"] {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+
+    .ctrl {
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ctrl:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-subtle);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid var(--accent);
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-accent:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+    }
+
+    .item-row {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s ease;
+    }
+    .item-row:hover {
+      background: var(--bg-subtle);
+    }
+    .item-row:last-child { border-bottom: 0; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--fg);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <div class="cf-topbar">
+    <div class="max-w-[1160px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="https://cronin-enterprises.vercel.app/" target="_blank" rel="noopener" class="inline-flex items-center justify-center p-1.5 border border-[var(--border)]" style="background: #111827;">
+          <img src="https://cronin-enterprises.vercel.app/assets/images/logo.webp" alt="Cronin Industries" width="38" height="40" class="block h-9 w-auto" />
+        </a>
+        <div class="flex flex-col leading-tight">
+          <span class="text-sm font-extrabold tracking-tight uppercase">Cronin Industries</span>
+          <span class="text-[11.5px] font-medium text-[var(--muted)]">QA &amp; Commit Audit</span>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="themeToggle" type="button" class="ctrl cursor-pointer">Dark Mode</button>
+        <a href="https://www.crpgh.com/" target="_blank" rel="noopener" class="ctrl">Live Site ↗</a>
+        <a href="https://cronin-enterprises.vercel.app/" target="_blank" rel="noopener" class="ctrl">Dev Site ↗</a>
+        <a href="https://trello.com/c/VP9qUTkR" target="_blank" rel="noopener" class="ctrl">Trello ↗</a>
+        <a href="https://github.com/Fuelweb/cronin-enterprises" target="_blank" rel="noopener" class="ctrl">GitHub ↗</a>
+        <a href="https://www.figma.com/design/cflfjvyfYygWXxOutgYcWz/Cronin-Industries?node-id=2531-218" target="_blank" rel="noopener" class="btn-accent">Figma ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section class="cf-hero">
+    <div class="max-w-[1160px] mx-auto px-4 sm:px-6 py-8">
+      <div class="inline-block px-2.5 py-1 text-[11px] font-bold uppercase tracking-widest mb-3" style="background: var(--accent-soft); color: var(--accent-dark); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);">
+        Post-Handoff Verification Report
+      </div>
+      <h1 class="text-[28px] sm:text-[36px] font-extrabold tracking-tight leading-tight m-0">
+        Development &amp; QA Commit Audit
+      </h1>
+      <p class="text-[15px] text-[var(--muted)] mt-2 mb-0 max-w-[68ch]">
+        Clear breakdown of verified fixes, design &amp; scope updates, content changes, and regressions against the Approved Figma Design.
+      </p>
+    </div>
+  </section>
+
+  <!-- MAIN -->
+  <main class="max-w-[1160px] mx-auto px-4 sm:px-6 py-7 pb-16 flex flex-col gap-6">
+
+    <!-- ARCHITECTURAL KPI GRID -->
+    <section class="kpi-grid">
+      <button type="button" class="kpi-cell" style="border-top-color: var(--accent);" data-jump="audit:all">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Total Audited</div>
+        <div class="text-3xl font-extrabold tabular mt-1" id="kpiTotal">—</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">39 commits + PR #1</div>
+      </button>
+      <button type="button" class="kpi-cell" style="border-top-color: var(--warning);" data-jump="audit:bug">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Actual Bugs Fixed</div>
+        <div class="text-3xl font-extrabold tabular text-[var(--warning)] mt-1" id="kpiBugs">—</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">Verified QA fixes</div>
+      </button>
+      <button type="button" class="kpi-cell" style="border-top-color: var(--success);" data-jump="audit:scope">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Design &amp; Scope</div>
+        <div class="text-3xl font-extrabold tabular text-[var(--success)] mt-1" id="kpiScope">—</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">Specs &amp; client updates</div>
+      </button>
+      <button type="button" class="kpi-cell" style="border-top-color: var(--error);" data-jump="audit:regression">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Needs Fix</div>
+        <div class="text-3xl font-extrabold tabular text-[var(--error)] mt-1" id="kpiReg">—</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">Review regressions</div>
+      </button>
+    </section>
+
+    <!-- ACTION NEEDED STRIP -->
+    <section class="panel p-4 flex flex-col gap-3" style="border-left: 4px solid var(--error);">
+      <div class="text-xs font-bold text-[var(--error)] uppercase tracking-wider">
+        Action Needed — 3 Review Regressions
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[13px]">
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Duplicate company copy</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/cronin-enterprises/commit/01c67b30122e3355abe451c43585e64719c625ef" target="_blank" rel="noopener">01c67b3 ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Restore <code>Cronin Enterprises</code> parent text (Content tab)</span>
+        </div>
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Unused blog sitemap loop</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/cronin-enterprises/commit/01c67b30122e3355abe451c43585e64719c625ef" target="_blank" rel="noopener">01c67b3 ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Remove <code>site.blogposts</code> from <code>sitemap.xml</code></span>
+        </div>
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Broken service sidebar reviews</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/cronin-enterprises/commit/d7f45950d91ed6addca51c47cbed6bc95a3c5ad3" target="_blank" rel="noopener">d7f4595 ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Fix loop in <a class="underline font-semibold" href="https://github.com/Fuelweb/cronin-enterprises/blob/main/_includes/sidebar.html#L47" target="_blank" rel="noopener">sidebar.html#L47</a></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABS -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn" role="tab" data-tab="audit" aria-selected="true">Technical &amp; UI Audit (<span id="tabCntAudit">0</span>)</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="content" aria-selected="false">Content Changes (<span id="tabCntContent">0</span>)</button>
+      </div>
+    </div>
+
+    <!-- FILTER BAR (SHOWN ONLY FOR TECHNICAL & UI AUDIT TAB) -->
+    <div id="filterBar" class="flex flex-wrap items-center justify-between gap-2.5">
+      <div class="seg" role="group" aria-label="Classification filter">
+        <button type="button" data-verdict="all" aria-pressed="true">All (<span id="cntAll">0</span>)</button>
+        <button type="button" data-verdict="bug" aria-pressed="false">Actual Bugs (<span id="cntBug">0</span>)</button>
+        <button type="button" data-verdict="scope" aria-pressed="false">Design &amp; Scope (<span id="cntScope">0</span>)</button>
+        <button type="button" data-verdict="regression" aria-pressed="false">Regressions (<span id="cntReg">0</span>)</button>
+        <button type="button" data-verdict="disclosed" aria-pressed="false">Pre-Disclosed (<span id="cntDisclosed">0</span>)</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="categoryFilter" class="ctrl max-w-[240px]" aria-label="Category">
+          <option value="all">All categories</option>
+        </select>
+        <select id="authorFilter" class="ctrl" aria-label="Contributor">
+          <option value="all">All contributors</option>
+          <option value="Ashley (AshJanus)">Ashley (AshJanus)</option>
+          <option value="Gabrielle Sheila S">Gabrielle Sheila S</option>
+          <option value="GitHub PR Review">PR #1 Review</option>
+          <option value="Bryce Eckhoff">Bryce Eckhoff</option>
+        </select>
+        <input id="searchInput" type="search" class="ctrl w-44" placeholder="Search..." />
+      </div>
+    </div>
+
+    <!-- LIST -->
+    <section class="panel overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-[var(--border)] bg-[var(--bg-subtle)] text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+        <span id="showingCount">Showing 0</span>
+        <button id="resetFiltersBtn" type="button" class="hidden underline bg-transparent border-0 cursor-pointer p-0 text-xs font-bold" style="color: var(--accent-dark);">Reset filters</button>
+      </div>
+      <div id="auditList"></div>
+    </section>
+
+    <!-- THINGS TO TAKE CARE OF FOR NEXT PROJECT -->
+    <section class="panel p-6 flex flex-col gap-4" style="border-top: 3px solid var(--accent);">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-dark);">Next-Project Checklist</div>
+        <h2 class="text-[19px] font-extrabold m-0 mt-0.5">Things to Take Care of for Next Project</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[13.5px]">
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">1. Customize <code>README.md</code> before handoff</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Replace template instructions with project-specific CMS/collection notes.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">2. Remove unused partials &amp; sitemap loops</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Remove unused includes (e.g., <code>google-reviews-widget.html</code>) and <code>site.blogposts</code> if no blog exists.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">3. Re-test templates after CMS YAML edits</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Whenever <code>_data/*.yml</code> root keys change for Netlify CMS, update matching Liquid loops (e.g., <code>sidebar.html</code>).</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">4. Avoid blind global brand find-and-replace</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Keep parent company vs. division names distinct in copy, schema, and <code>llms.txt</code>.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">5. Confirm missing client URLs early</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Request TikTok, LinkedIn company URL, Google Maps link, and form emails upfront to avoid <code>href="/"</code> placeholders.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">6. Pre-check W3C, contrast, mobile &amp; LCP</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Check HTML comment syntax, headingless <code>&lt;section&gt;</code> tags, tablet contrast, crisp mobile WebPs, and <code>fetchpriority="high"</code>.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)] md:col-span-2">
+          <div class="font-bold">7. Verify Figma desktop &amp; mobile parity before handoff</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Confirm header social icon slots, logo dimensions, and CTA buttons match the approved Figma file.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function initTheme() {
+      const root = document.documentElement;
+      const btn = document.getElementById('themeToggle');
+      let mode = root.getAttribute('data-standalone') || 'light';
+      btn.addEventListener('click', () => {
+        mode = mode === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-standalone', mode);
+        btn.textContent = mode === 'dark' ? 'Light Mode' : 'Dark Mode';
+      });
+    })();
+
+    const REPO = 'https://github.com/Fuelweb/cronin-enterprises/commit/';
+    const BLOB = 'https://github.com/Fuelweb/cronin-enterprises/blob/main/';
+
+    const AUDIT_ITEMS = [
+      // === TECHNICAL & UI AUDIT (33 ITEMS) ===
+      { id: 'd7f4595', section: 'audit', date: '2026-11-24', author: 'Gabrielle Sheila S', source: 'd7f4595', url: REPO + 'd7f45950d91ed6addca51c47cbed6bc95a3c5ad3', extraLinks: [{ label: '_data/testimonials.yml', url: BLOB + '_data/testimonials.yml' }, { label: 'sidebar.html#L47', url: BLOB + '_includes/sidebar.html#L47' }, { label: 'admin/config.yml', url: BLOB + 'admin/config.yml#L450-L461' }, { label: 'Service page', url: 'https://cronin-enterprises.vercel.app/services/jobsite-waste-management/' }], title: 'CMS update broke service sidebar reviews', files: '_data/testimonials.yml, _includes/sidebar.html', verdict: 'regression', category: 'Admin panel / CMS fields / frontmatter', explanation: 'Wrapped testimonials.yml under testimonials: without updating sidebar.html#L47.' },
+      { id: 'c4978df', section: 'audit', date: '2026-11-23', author: 'Ashley (AshJanus)', source: 'c4978df', url: REPO + 'c4978df71a22b93a5d2d9bd7425af64b98868f86', title: 'Added division links & renamed CMS labels', files: 'index.md, admin/config.yml', verdict: 'scope', category: 'Admin panel / CMS fields / frontmatter', explanation: 'Added Civil & Rail / C&R Landscape links and new CMS labels not in Figma.' },
+      { id: '4b67f3e', section: 'audit', date: '2026-11-23', author: 'Ashley (AshJanus)', source: '4b67f3e', url: REPO + '4b67f3e82b5317048eb8b2c365c935a7e22e8852', title: 'Added padding-top: 64px to desktop nav', files: 'assets/css/_nav.scss', verdict: 'scope', category: 'CSS: spacing / padding / margins', explanation: 'Spacing follow-up after resizing 220px Figma logo to 150px.' },
+      { id: '1015e5c', section: 'audit', date: '2026-11-23', author: 'Ashley (AshJanus)', source: '1015e5c', url: REPO + '1015e5c5a074a7a6cd8d7b91ca3cb7a762df3e8c', title: 'Added Montserrat-Bold.woff2 preload', files: 'header-meta-include.html', verdict: 'scope', category: 'CSS: fonts / text size / line height', explanation: 'Added extra font preload tag alongside existing preloads.' },
+      { id: '704312c', section: 'audit', date: '2026-11-23', author: 'Ashley (AshJanus)', source: '704312c', url: REPO + '704312c81c97dc833946b12764c229a254758117', title: 'Refactored HTML sitemap into include', files: '_misc/site-map.md, html-sitemap-desktop-menu.html', verdict: 'scope', category: 'Redirects / sitemap / URLs', explanation: 'Moved static /site-map/ markdown links into a Liquid include.' },
+      { id: '5b544ff', section: 'audit', date: '2026-11-23', author: 'Ashley (AshJanus)', source: '5b544ff', url: REPO + '5b544ff8ed9a22b8f7ae79a206bbe44f0411362b', title: 'Resized logo & CTA height; added redirects', files: '_nav.scss, _homepage.scss, vercel.json', verdict: 'scope', category: 'CSS: layout / alignment / sizing', explanation: 'Shrank 220px Figma logo to 150px, CTA 690px -> 960px, added 9 redirects.' },
+      { id: '01c67b3-sitemap', section: 'audit', date: '2026-11-23', author: 'Ashley (AshJanus)', source: '01c67b3', url: REPO + '01c67b30122e3355abe451c43585e64719c625ef', title: 'Re-added unused blogposts loop to sitemap', files: 'sitemap.xml', verdict: 'regression', category: 'Redirects / sitemap / URLs', explanation: 'Restored blogpost loop removed Nov 2 (site has no blog).' },
+      { id: 'fb-pr-nov19', section: 'audit', date: '2026-11-19', author: 'GitHub PR Review', source: 'PR #1', url: 'https://github.com/Fuelweb/cronin-enterprises/pull/1#discussion_r4632428202', title: 'Turn off Glide slider for <= 3 reviews', files: 'testimonials.js, _homepage.scss', verdict: 'scope', disclosed: true, category: 'Video / embeds / sliders / animation', explanation: 'PR preference added since extra reviews were pre-disclosed as pending.' },
+      { id: 'gs-a7280f9', section: 'audit', date: '2026-11-18', author: 'Gabrielle Sheila S', source: 'a7280f9', url: REPO + 'a7280f9a876a8ef18e728739cf2b06504337796b', title: 'Moved unused blog page to _drafts', files: '_pageshtml/blog.md → _drafts/blog.md', verdict: 'scope', category: 'Migration leftovers / unused code & files', explanation: 'Hidden unused /blog/ page since project has no blog.' },
+      { id: 'gs-a80edb8', section: 'audit', date: '2026-11-18', author: 'Gabrielle Sheila S', source: 'a80edb8', url: REPO + 'a80edb8eb418988595aecbf8d05a48657126d1a5', title: 'Upgraded low-res mobile background WebPs', files: 'ecosystem-bg-sm.webp, hero-banner-sm.webp', verdict: 'bug', category: 'Image size / compression / quality / webp', explanation: 'Replaced blurry 23K/22K mobile images with sharp 134K/52K versions.' },
+      { id: 'gs-25089e1', section: 'audit', date: '2026-11-17', author: 'Gabrielle Sheila S', source: '25089e1', url: REPO + '25089e17df8e9cf604589f22958f118e0272694a', title: 'Renamed Netlify CMS field labels', files: 'admin/config.yml', verdict: 'scope', category: 'Admin panel / CMS fields / frontmatter', explanation: 'Cosmetic admin UI label edits (Intro -> Introduction, etc.).' },
+      { id: 'gs-ac44c9d', section: 'audit', date: '2026-11-17', author: 'Gabrielle Sheila S', source: 'ac44c9d', url: REPO + 'ac44c9d201cd50c9ea4b5b61053bd758d9a53425', title: 'Fixed tablet hero headline contrast', files: 'assets/css/_homepage.scss', verdict: 'bug', category: 'CSS: colors / backgrounds / contrast', explanation: 'Added dark gradient overlay (580px–1100px) so white text stays readable.' },
+      { id: 'gs-737c19f', section: 'audit', date: '2026-11-17', author: 'Gabrielle Sheila S', source: '737c19f', url: REPO + '737c19fafb81f4e7ede5d355ff2bd710f9066472', title: 'Added text-wrap: balance to Careers heading', files: 'assets/css/_internals.scss', verdict: 'scope', category: 'CSS: fonts / text size / line height', explanation: 'Optional typography polish; later reverted in 5b544ff.' },
+      { id: 'gs-57e5d4e', section: 'audit', date: '2026-11-17', author: 'Gabrielle Sheila S', source: '57e5d4e', url: REPO + '57e5d4e7ac2554b032d997465afe738453590d38', title: 'Added /site-map/ page & CSS uppercase', files: '_misc/site-map.md, footer.html, _footer.scss', verdict: 'scope', category: 'Redirects / sitemap / URLs', explanation: 'Added new HTML sitemap page (not in Figma) and CSS heading casing.' },
+      { id: 'gs-2338166', section: 'audit', date: '2026-11-17', author: 'Gabrielle Sheila S', source: '2338166', url: REPO + '23381669cc69a48a8e2232c39a0d9b333765c86f', extraLinks: [{ label: 'google-reviews-widget.html', url: BLOB + '_includes/google-reviews-widget.html' }], title: 'Added unprovided Maps URL to unused partial', files: '_includes/google-reviews-widget.html', verdict: 'scope', category: 'Broken links / 404s / wrong link targets', explanation: 'No GMB Maps URL in specs; site.data.reviews does not exist.' },
+      { id: 'gs-dda9f60', section: 'audit', date: '2026-11-17', author: 'Gabrielle Sheila S', source: 'dda9f60', url: REPO + 'dda9f60afb680bd47de96eeb4669777778a153f3', title: 'Fixed mobile Ecosystem section spacing', files: 'assets/css/_homepage.scss', verdict: 'bug', category: 'Mobile / responsive layout', explanation: 'Adjusted mobile image offset and bottom margin for cleaner framing.' },
+      { id: 'gs-b20b8be', section: 'audit', date: '2026-11-17', author: 'Gabrielle Sheila S', source: 'b20b8be', url: REPO + 'b20b8be80c94716080248129032652d28c17137d', title: 'Fixed mobile Community aspect ratio & photo', files: '_homepage.scss, dumpster-rentals.webp', verdict: 'bug', category: 'Mobile / responsive layout', explanation: 'Fixed mobile card aspect ratio, overlay position, and dumpster photo.' },
+      { id: 'gs-0b6b358-linkedin', section: 'audit', date: '2026-11-17', author: 'Gabrielle Sheila S', source: '0b6b358', url: REPO + '0b6b3584c6668a39e4c2bca45776d05f9b23dfe3', extraLinks: [{ label: 'nav.html', url: BLOB + '_includes/nav.html' }, { label: 'footer.html', url: BLOB + '_includes/footer.html' }], title: 'Updated LinkedIn URL per Nov 17 clarification', files: 'footer.html, mobilenav.html, nav.html', verdict: 'scope', category: 'Broken links / 404s / wrong link targets', explanation: 'Switched personal profile to /company/cronin-industries/ once confirmed Nov 17.' },
+      { id: 'gs-f0992d6', section: 'audit', date: '2026-11-17', author: 'Gabrielle Sheila S', source: 'f0992d6', url: REPO + 'f0992d6cab665999c7c801cbaa740542b0d85641', title: 'Fixed navbar dropdown hover gap', files: 'assets/css/_nav.scss', verdict: 'bug', category: 'Menus / navigation / sidebar', explanation: 'Reduced .dropdown margin-top (10px -> 3px) so hover stays active.' },
+      { id: 'gs-d7160d6', section: 'audit', date: '2026-11-16', author: 'Gabrielle Sheila S', source: 'd7160d6', url: REPO + 'd7160d627922385387295f0d385b9d3f27f7aef5', title: 'Customized template README.md', files: 'README.md', verdict: 'bug', category: 'Migration leftovers / unused code & files', explanation: 'Replaced generic template docs with Cronin Industries CMS guide.' },
+      { id: 'gs-db32850', section: 'audit', date: '2026-11-16', author: 'Gabrielle Sheila S', source: 'db32850', url: REPO + 'db3285067ffd017cc19494ea11b0b1fde9113650', title: 'Grouped CMS widgets & split H1 fields', files: '_config.yml, admin/config.yml, pages', verdict: 'scope', category: 'Admin panel / CMS fields / frontmatter', explanation: 'Restructured imageGroup/iconGroup and split H1 (reverted in 01c67b3).' },
+      { id: 'gs-424bc4c', section: 'audit', date: '2026-11-16', author: 'Gabrielle Sheila S', source: '424bc4c', url: REPO + '424bc4cb87b66fb56081a415f942a05f907d75dd', title: 'Fixed mobile nav drawer height & sizing', files: 'assets/css/_nav.scss', verdict: 'bug', category: 'Mobile / responsive layout', explanation: 'Set height calc(100vh - 110px), removed duplicate rule, added border-box.' },
+      { id: 'gs-3ab1530', section: 'audit', date: '2026-11-16', author: 'Gabrielle Sheila S', source: '3ab1530', url: REPO + '3ab15309dde9718e423fcc83c294e533a13a249f', title: 'Styled accepted materials in 2 columns', files: 'assets/css/_internals.scss', verdict: 'scope', category: 'CSS: layout / alignment / sizing', explanation: 'Post-build readability enhancement for transfer-station list.' },
+      { id: 'gs-049c703', section: 'audit', date: '2026-11-16', author: 'Gabrielle Sheila S', source: '049c703', url: REPO + '049c703017faf6740fa2006f9f03e2f3704161e2', title: 'Added fetchpriority="high" on banner image', files: '_includes/titlebar.html', verdict: 'bug', category: 'Console errors / build / W3C / PageSpeed', explanation: 'Prioritized above-the-fold titlebar image for LCP / PageSpeed.' },
+      { id: 'gs-fa8fe86', section: 'audit', date: '2026-11-16', author: 'Gabrielle Sheila S', source: 'fa8fe86', url: REPO + 'fa8fe862493843850cff2ff10bbf2e9e5ba7e419', title: 'Compressed header/footer logo WebP', files: 'nav.html, footer.html, logo1.webp', verdict: 'bug', category: 'Image size / compression / quality / webp', explanation: 'Reduced logo file size (12 KB -> 9.2 KB) and synced height attribute.' },
+      { id: 'gs-78a7e07', section: 'audit', date: '2026-11-13', author: 'Gabrielle Sheila S', source: '78a7e07', url: REPO + '78a7e0738ce98d7ff7fabba3256a9ca2432808bf', title: 'Adjusted dropdown open margin-top offset', files: 'assets/css/_nav.scss', verdict: 'bug', category: 'Menus / navigation / sidebar', explanation: 'Changed open offset (-8px -> 3px) so dropdown clears nav link.' },
+      { id: 'gs-a77a87e', section: 'audit', date: '2026-11-13', author: 'Gabrielle Sheila S', source: 'a77a87e', url: REPO + 'a77a87ec8f855846eedb1b241cecb0db99d23cd3', title: 'Fixed community image overlay alignment', files: 'assets/css/_homepage.scss', verdict: 'bug', category: 'CSS: layout / alignment / sizing', explanation: 'Adjusted .overlay-txt offset (150px -> 80px) and size (40px -> 25px).' },
+      { id: 'gs-c79923d', section: 'audit', date: '2026-11-13', author: 'Gabrielle Sheila S', source: 'c79923d', url: REPO + 'c79923dbf7e39de9d115dcaaed746ed0bbaaaf94', title: 'Added missing desktop top-bar social icons', files: '_includes/nav.html, _nav.scss', verdict: 'bug', category: 'Missing content vs. live site / design mismatch', explanation: 'Added 4 Figma top-bar social icons beside "We\'re Hiring".' },
+      { id: 'gs-5aeda98', section: 'audit', date: '2026-11-12', author: 'Gabrielle Sheila S', source: '5aeda98', url: REPO + '5aeda9804c5570545cabc31b04a950ced85da431', title: 'Moved heading uppercase styling to CSS', files: '_homepage.scss, _internals.scss', verdict: 'scope', category: 'CSS: fonts / text size / line height', explanation: 'Added CSS text-transform: uppercase & text-wrap: balance.' },
+      { id: 'gs-749fce0', section: 'audit', date: '2026-11-12', author: 'Gabrielle Sheila S', source: '749fce0', url: REPO + '749fce0cacdd89fcea4088f73340729d34b7d899', title: 'Fixed HTML comment dashes in breadcrumbs', files: '_includes/breadcrumbs.html, about.md', verdict: 'bug', category: 'Console errors / build / W3C / PageSpeed', explanation: 'Fixed invalid <!-----> comment syntax for W3C HTML validator.' },
+      { id: 'gs-27f0779', section: 'audit', date: '2026-11-12', author: 'Gabrielle Sheila S', source: '27f0779', url: REPO + '27f077918f85cd2e2da5b2e8d1e67c72f661528e', title: 'Changed headingless <section> to <div>', files: '_pageshtml/index.md, _homepage.scss', verdict: 'bug', category: 'Console errors / build / W3C / PageSpeed', explanation: 'Replaced <section class="member-section"> to clear W3C warning.' },
+      { id: 'gs-9dad94f', section: 'audit', date: '2026-11-12', author: 'Gabrielle Sheila S', source: '9dad94f', url: REPO + '9dad94f829f13cd58e038d04451cc5ee414e583d', extraLinks: [{ label: 'mobilenav.html', url: BLOB + '_includes/mobilenav.html' }], title: 'Added unprovided TikTok URL to mobile nav', files: '_includes/mobilenav.html', verdict: 'scope', category: 'Broken links / 404s / wrong link targets', explanation: 'No TikTok URL in initial specs; replaced "/" with @cronin_enterprises.' },
+      { id: 'gs-19ab02f', section: 'audit', date: '2026-11-12', author: 'Gabrielle Sheila S', source: '19ab02f', url: REPO + '19ab02f96434c7ca84893e73e4fa3c0c5f87306e', extraLinks: [{ label: 'footer.html', url: BLOB + '_includes/footer.html' }], title: 'Added unprovided TikTok & Maps URLs to footer', files: '_includes/footer.html', verdict: 'scope', category: 'Footer / privacy / disclaimer / accessibility page', explanation: 'Added TikTok link and wrapped plain-text Figma address in Maps link.' },
+
+      // === CONTENT CHANGES (8 ITEMS — NO CATEGORIES, NO SUB-TABS) ===
+      { id: '01c67b3-copy', section: 'content', date: '2026-11-23', author: 'Ashley (AshJanus)', source: '01c67b3', url: REPO + '01c67b30122e3355abe451c43585e64719c625ef', title: 'Global replace broke parent-company copy', files: '9 files (about.md, index.md, llms.txt...)', verdict: 'regression', explanation: 'Replaced "Cronin Enterprises" with "Cronin Industries", creating duplicate copy.' },
+      { id: '01c67b3-cta', section: 'content', date: '2026-11-23', author: 'Ashley (AshJanus)', source: '01c67b3', url: REPO + '01c67b30122e3355abe451c43585e64719c625ef', extraLinks: [{ label: 'form.html', url: BLOB + '_includes/form.html' }, { label: 'footer.html', url: BLOB + '_includes/footer.html' }], title: 'Removed Request Service CTA & form subtitle', files: 'footer.html, form.html, global-scripts.html', verdict: 'scope', disclosed: true, explanation: 'Removed Figma CTA & pre-disclosed lorem subtitle; moved Glide script.' },
+      { id: 'gs-6eac483', section: 'content', date: '2026-11-20', author: 'Gabrielle Sheila S', source: '6eac483', url: REPO + '6eac483c26fc3bb4d2c49f58a2bf8e28b824deed', title: 'Expanded Howland quote & 3-card testimonial grid', files: 'index.md, testimonial.md, testimonials.js', verdict: 'scope', disclosed: true, explanation: 'Replaced Figma truncated review text with full quote for <= 3 pre-disclosed reviews.' },
+      { id: 'bryce-seo', section: 'content', date: '2026-11-18', author: 'Bryce Eckhoff', source: 'b16046d', url: REPO + 'b16046db40e567e6450d6edb480397f9379c9ecc', extraLinks: [{ label: '51222c4', url: REPO + '51222c48faaa7d766314d4c55fca1bd7c69f32d8' }, { label: 'ae3e987', url: REPO + 'ae3e98705fbc2b4e4eef4a6d66df454a9e1abb28' }], title: 'Added SEO metadata, schema & llms.txt', files: '10 pages, header-sitewide-schema.html, llms.txt', verdict: 'scope', disclosed: true, explanation: 'SEO Team delivery replacing pre-disclosed AI placeholder metadata.' },
+      { id: 'gs-4cac188', section: 'content', date: '2026-11-17', author: 'Gabrielle Sheila S', source: '4cac188', url: REPO + '4cac188dab00bc4bb53f4b082796fa09f83940e1', title: 'Set company name in config & manifest', files: '_config.yml, manifest.json', verdict: 'scope', explanation: 'Aligned config to "Cronin Enterprises" (overwritten in 01c67b3).' },
+      { id: 'gs-0b6b358-testimonials', section: 'content', date: '2026-11-17', author: 'Gabrielle Sheila S', source: '0b6b358', url: REPO + '0b6b3584c6668a39e4c2bca45776d05f9b23dfe3', extraLinks: [{ label: 'testimonial.md', url: BLOB + '_pageshtml/testimonial.md' }], title: 'Removed 8 pre-disclosed lorem testimonials', files: '_pageshtml/testimonial.md', verdict: 'scope', disclosed: true, explanation: 'Removed Figma placeholder reviews disclosed before Nov 12.' },
+      { id: 'gs-09472a1', section: 'content', date: '2026-11-12', author: 'Gabrielle Sheila S', source: '09472a1', url: REPO + '09472a1d2b1b24521cd2eb6481230882cccdefce', title: 'Converted ALL CAPS copy to Title Case', files: '10 markdown/data files', verdict: 'scope', explanation: 'Converted uppercase Figma strings ("SERVICES") to Title Case.' },
+      { id: 'gs-a9f401e', section: 'content', date: '2026-11-11', author: 'Gabrielle Sheila S', source: 'a9f401e', url: REPO + 'a9f401e5819a710156642614f2c52ab3a795106d', title: 'Aligned street format ("US Route 30" → "US-30")', files: 'footer.html, nav.html, contact.md', verdict: 'scope', explanation: 'Matched Google Business "US-30" format over Figma "US Route 30".' }
+    ];
+
+    const totalCount = AUDIT_ITEMS.length;
+    const bugCount = AUDIT_ITEMS.filter(i => i.verdict === 'bug').length;
+    const scopeCount = AUDIT_ITEMS.filter(i => i.verdict === 'scope').length;
+    const regCount = AUDIT_ITEMS.filter(i => i.verdict === 'regression').length;
+
+    const auditTabItems = AUDIT_ITEMS.filter(i => i.section === 'audit');
+    const contentTabItems = AUDIT_ITEMS.filter(i => i.section === 'content');
+
+    document.getElementById('kpiTotal').textContent = totalCount;
+    document.getElementById('kpiBugs').textContent = bugCount;
+    document.getElementById('kpiScope').textContent = scopeCount;
+    document.getElementById('kpiReg').textContent = regCount;
+
+    document.getElementById('tabCntAudit').textContent = auditTabItems.length;
+    document.getElementById('tabCntContent').textContent = contentTabItems.length;
+
+    let activeTab = 'audit';
+    let activeVerdict = 'all';
+    let activeCategory = 'all';
+
+    const filterBar = document.getElementById('filterBar');
+    const categorySel = document.getElementById('categoryFilter');
+    const authorSel = document.getElementById('authorFilter');
+    const searchInput = document.getElementById('searchInput');
+    const auditList = document.getElementById('auditList');
+    const showingCount = document.getElementById('showingCount');
+    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+
+    function populateAuditFilters() {
+      document.getElementById('cntAll').textContent = auditTabItems.length;
+      document.getElementById('cntBug').textContent = auditTabItems.filter(i => i.verdict === 'bug').length;
+      document.getElementById('cntScope').textContent = auditTabItems.filter(i => i.verdict === 'scope').length;
+      document.getElementById('cntReg').textContent = auditTabItems.filter(i => i.verdict === 'regression').length;
+      document.getElementById('cntDisclosed').textContent = auditTabItems.filter(i => i.disclosed).length;
+
+      const catMap = new Map();
+      auditTabItems.forEach(i => {
+        if (i.category) catMap.set(i.category, (catMap.get(i.category) || 0) + 1);
+      });
+      categorySel.innerHTML = '<option value="all">All categories</option>';
+      [...catMap.keys()].sort().forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = `${cat} (${catMap.get(cat)})`;
+        categorySel.appendChild(opt);
+      });
+      categorySel.value = activeCategory;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'));
+      // No sub-tabs or filter bar inside Content Changes
+      filterBar.classList.toggle('hidden', tab === 'content');
+      if (tab === 'audit') populateAuditFilters();
+      renderList();
+    }
+
+    function setVerdict(v) {
+      activeVerdict = v;
+      document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.verdict === v ? 'true' : 'false'));
+    }
+
+    function verdictTag(v) {
+      if (v === 'bug') return '<span class="tag tag-bug">Actual Bug</span>';
+      if (v === 'scope') return '<span class="tag tag-scope">Design / Scope</span>';
+      return '<span class="tag tag-reg">Regression</span>';
+    }
+
+    function renderList() {
+      const tabItems = AUDIT_ITEMS.filter(i => i.section === activeTab);
+      let filtered = tabItems;
+
+      if (activeTab === 'audit') {
+        const authorVal = authorSel.value;
+        const q = searchInput.value.trim().toLowerCase();
+        filtered = tabItems.filter(item => {
+          if (activeVerdict === 'disclosed' && !item.disclosed) return false;
+          else if (activeVerdict !== 'all' && activeVerdict !== 'disclosed' && item.verdict !== activeVerdict) return false;
+          if (activeCategory !== 'all' && item.category !== activeCategory) return false;
+          if (authorVal !== 'all' && item.author !== authorVal) return false;
+          if (q) {
+            const hay = `${item.title} ${item.files} ${item.explanation} ${item.source} ${item.category || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        const hasFilter = activeVerdict !== 'all' || activeCategory !== 'all' || authorVal !== 'all' || q !== '';
+        resetFiltersBtn.classList.toggle('hidden', !hasFilter);
+      } else {
+        resetFiltersBtn.classList.add('hidden');
+      }
+
+      showingCount.textContent = `Showing ${filtered.length} of ${tabItems.length} items`;
+
+      if (filtered.length === 0) {
+        auditList.innerHTML = `<div class="py-10 text-center text-sm text-[var(--muted)]">No matching items.</div>`;
+        return;
+      }
+
+      auditList.innerHTML = filtered.map(item => `
+        <article class="item-row flex flex-col gap-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${verdictTag(item.verdict)}
+              ${item.disclosed ? '<span class="tag tag-info">Pre-Disclosed</span>' : ''}
+              ${item.section === 'audit' && item.category ? `<span class="tag tag-muted">${item.category}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-2 text-xs font-medium text-[var(--muted)] tabular">
+              <span>${item.author}</span>
+              <span>·</span>
+              <span>${item.date}</span>
+              <a class="font-bold underline" style="color: var(--accent-dark);" href="${item.url}" target="_blank" rel="noopener">${item.source} ↗</a>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mt-0.5">
+            <h3 class="text-[15px] font-bold m-0">${item.title}</h3>
+            <p class="text-[13.5px] text-[var(--muted)] m-0">${item.explanation}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)] pt-0.5">
+            <code>${item.files}</code>
+            ${item.extraLinks && item.extraLinks.length ? item.extraLinks.map(l => `<a class="underline hover:text-[var(--fg)]" href="${l.url}" target="_blank" rel="noopener">${l.label} ↗</a>`).join(' ') : ''}
+          </div>
+        </article>
+      `).join('');
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('[data-jump]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [tab, verdict] = btn.dataset.jump.split(':');
+        activeCategory = 'all';
+        setVerdict(verdict);
+        switchTab(tab);
+      });
+    });
+
+    document.querySelectorAll('.seg button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setVerdict(btn.dataset.verdict);
+        renderList();
+      });
+    });
+
+    categorySel.addEventListener('change', () => {
+      activeCategory = categorySel.value;
+      renderList();
+    });
+
+    authorSel.addEventListener('change', renderList);
+    searchInput.addEventListener('input', renderList);
+
+    resetFiltersBtn.addEventListener('click', () => {
+      activeCategory = 'all';
+      categorySel.value = 'all';
+      authorSel.value = 'all';
+      searchInput.value = '';
+      setVerdict('all');
+      renderList();
+    });
+
+    switchTab('audit');
+  </script>
+</body>
+</html>

@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="en" data-standalone="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Postal-law-firm — QA &amp; Commit Audit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html[data-standalone="light"] {
+      --bg: #ffffff;
+      --bg-subtle: #f7f8fa;
+      --surface: #ffffff;
+      --surface-2: #f1f3f6;
+      --fg: #111827;
+      --muted: #4b5563;
+      --border: #d9dee7;
+      --border-strong: #bfc7d4;
+      --accent: #f38020;
+      --accent-soft: #fff3e8;
+      --accent-dark: #c95800;
+      --success: #047857;
+      --warning: #b45309;
+      --error: #dc2626;
+      --info: #1d4ed8;
+      color-scheme: light;
+    }
+    html[data-standalone="dark"] {
+      --bg: #0c0e12;
+      --bg-subtle: #12161d;
+      --surface: #151a22;
+      --surface-2: #1e2430;
+      --fg: #f8fafc;
+      --muted: #cbd5e1;
+      --border: #2a3241;
+      --border-strong: #3b465b;
+      --accent: #f6821f;
+      --accent-soft: rgba(246, 130, 31, 0.14);
+      --accent-dark: #fb923c;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --info: #60a5fa;
+      color-scheme: dark;
+    }
+
+    /* Sharp architectural geometry — zero rounded corners */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Montserrat", system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .cf-topbar {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .cf-hero {
+      background:
+        linear-gradient(90deg, rgba(243, 128, 32, 0.07) 0%, transparent 45%),
+        repeating-linear-gradient(90deg, transparent, transparent 79px, color-mix(in srgb, var(--border) 35%, transparent) 80px),
+        var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      background: var(--surface);
+    }
+    @media (min-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .kpi-cell {
+      text-align: left;
+      width: 100%;
+      padding: 18px 20px;
+      background: var(--surface);
+      border: 0;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-top: 3px solid transparent;
+      cursor: pointer;
+      color: inherit;
+      font: inherit;
+      transition: background 0.14s ease, border-top-color 0.14s ease;
+    }
+    .kpi-cell:hover {
+      background: var(--bg-subtle);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .tag-bug {
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+      background: color-mix(in srgb, var(--warning) 10%, transparent);
+    }
+    .tag-scope {
+      color: var(--success);
+      border-color: color-mix(in srgb, var(--success) 45%, transparent);
+      background: color-mix(in srgb, var(--success) 10%, transparent);
+    }
+    .tag-reg {
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 50%, transparent);
+      background: color-mix(in srgb, var(--error) 10%, transparent);
+    }
+    .tag-info {
+      color: var(--info);
+      border-color: color-mix(in srgb, var(--info) 45%, transparent);
+      background: color-mix(in srgb, var(--info) 10%, transparent);
+    }
+    .tag-muted {
+      color: var(--muted);
+      border-color: var(--border);
+      background: var(--surface-2);
+      text-transform: none;
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 12px 2px;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -1px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: color 0.14s ease, border-color 0.14s ease;
+    }
+    .tab-btn .tab-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--fg);
+      border-bottom-color: var(--accent);
+    }
+    .tab-btn[aria-selected="true"] .tab-count {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+      color: var(--accent-dark);
+    }
+    .tab-btn:hover:not([aria-selected="true"]) {
+      color: var(--fg);
+    }
+
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-chips button {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+    }
+    .filter-chips button:hover {
+      border-color: var(--border-strong);
+      color: var(--fg);
+    }
+    .filter-chips button[aria-pressed="true"] {
+      background: var(--fg);
+      border-color: var(--fg);
+      color: var(--bg);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 240px;
+      min-width: 200px;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px 0 36px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: #0284c7;
+    }
+
+    .ctrl {
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ctrl:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-subtle);
+    }
+
+    /* Product-themed icon buttons with arrow */
+    .btn-brand {
+      height: 38px;
+      padding: 0 13px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: filter 0.14s ease, transform 0.12s ease;
+    }
+    .btn-brand svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    .btn-brand:hover {
+      filter: brightness(1.1);
+    }
+    .btn-trello {
+      background: #0052cc;
+      color: #ffffff;
+      border: 1px solid #0052cc;
+    }
+    .btn-github {
+      background: #24292f;
+      color: #ffffff;
+      border: 1px solid #24292f;
+    }
+    .btn-figma {
+      background: #1e1e1e;
+      color: #ffffff;
+      border: 1px solid #383838;
+      border-bottom: 2px solid transparent;
+      border-image: linear-gradient(90deg, #f24e1e, #ff7262, #a259ff, #1abcfe, #0acf83) 1;
+    }
+
+    .item-row {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s ease;
+    }
+    .item-row:hover {
+      background: var(--bg-subtle);
+    }
+    .item-row:last-child { border-bottom: 0; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--fg);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <div class="cf-topbar">
+    <div class="max-w-[1160px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="https://postal-law-firm.vercel.app/" target="_blank" rel="noopener" class="inline-flex items-center justify-center p-1.5 border border-[var(--border)]" style="background: #111827;">
+          <img src="data:image/webp;base64,UklGRoI9AABXRUJQVlA4WAoAAAAQAAAA5wMAewEAQUxQSGgdAAAB8IZt22sn2bYds4SEngApdAhdQMBQFJEawEYnNClKCd2uXPSiQlSKBZFIbwKhdyTSwQKhV4XQlA6BSBJS5pzHj8w5xn6eY8yRGcayXImICaA8/+f5P8//ef7P83+e//P8n+f/PP/n+T/P//9//dvROdWXTAePOac6M89/eW86H5VDnGx+OEA5xFZ5/st7n71Cs34TF8UnnEm8m+TKSrqVeDJhe+yYXi+XsuhQ2bb9J8zdHL8/4dSJhD/i186ZMuL1GgHmmJLtJsWnMfy/QzHtgvWjcLtv9iYx1HVl/YR2wc+q2SLlbxJRNzy8RFCArtha/XiDxbsuxNTXg7CPDmSyWNeZ7zoVQAVE6ngxOdYlqe8vXe1I6evlHhVg7aZd/X3j9OgWJbRnbR17j6W9+nVDbVk7b3OwlKlrexaElGcdbyVFUAar/1W6VSz9jmcBPP+9bHBpLfn3vcCSH+tr14y13XGWODm2lvHoz0BHyLM0zOw6MipEIyGT77MGE0cU1MYrZ1ly19Y6RmMHggc/Y8PM6csjNOD36RNGp1xI+D3h9EMU87/dNRD4k4uRWVcS/ki48BTE7FwebCgCMyC/PnvD7IoLl63FOYa6jkxoE0zuC7/8/s6nEOZfq8tW6xKrz9w2pKad3JaNmnMXwtzKULzDUEfIMxO2ge+P/3rp7r+cOsCcPsoqU+AKhj78oiKpDRx2AcIZn9ml6vKEVadMDSPltg6HDM92DA+WrMWwUdPmbDrySIL/Tu1YMn3yqMFtc488F2mz1iki6/fZo6O7R0X1/2j23hQBzPEl5alzmZEZXxQlpLX3vwjmvaES9XWw6u1lCdg+UROOi2tnfBzdLcr9LFRclMdB78f8fCJDI4EZoF8l82ip/t41IUf6V7NSDjcnR0RNU3GrS5FSe7M5yTi+WV2WfmmMPFmT0EXmQ/jfxtL0c7LqSRaCFlwkXda6bsVIeXfUJFKev23sf1p4m8GOEE0Qkd9yXFZPygHn8Ggi7HcbqS065j8Y364phXU2Q1flJ4HvZCE4c6AkLbNY9ccEH+aQyrW0DKmWhIiKfJ4m31YUD9EKBdyHfUe5X2VdqCEELLMdxvcqSGBdzNCVdhLa7imCXSOlKHuPVc8hgVFZEiV3IqA8RNXOyRaYDtutGfoG9lwuGN1EtUCQdQqMj/oLsy1h6CIrCX49HcGu4RJYD7Pq8wEi6B2XNPdrkbYoMEGyvgx3hGimL+qJJTfsAKohhOgjGM8RZVvK0L02Ej4Ywq4R4oaw+pYk9gtZ0huS1ij0X7m24HiIZl5GnaLcsM2oCBDFwLiZoC8Zeq8USbgIwq7OokKT1O0hwbY9krxH2qNmTpmKPBWwWzO1UQdyxdZIZtsNO24VEuWCuNqSjAXOQfhRFUHTWX0XUVTuPykSbHpA82XqwwIdoVqpgvo1V2y5ZFQxFcX9RdRIZuhykrMlhi8UERL0n7r//IXRSCmaky6EpUu0WQQP0Up51E4fQZ1PRg2Pjo6O7hYVFdU5MjIy8pWIiIiIGuHh4eHBQe4DjNwy2Wg87JIFV/QSQ9PKSUJrMbxKyBhWv57E285JcJT0gebLU/ipkN06s8M3UPYRS5yZ5P5hosfjCe73x7vfGud+ZWxsbOw300aNHNAxopjBKvIIxZG4OYz9jGSt8BTDnUScB3wqAXWUoJteVHNK05uFOkJ9UONZ/5NPbfq8Y2nDRNNg62ANnJgnRaWh+aAbhXH1GNheBjom7KpdL2i7NJvE8BAf1A4v4P7mxv/VNUZVYVmBIPtxxs4meau7MDwTNxXRWIq3hE0k3egqS+Gn7r68AdrtgzruNbL/+1PHgsaH/kRxF9DHjHVVl4h2gBz1YL8jqkrhd1NUDf0o8ESSXuy+yvcgZ0nf0yGvwsxPV7e1Gp0JsLmYoo9A8SRzexBvReXPQJSQgqYJOkn6QSsl2eDuFLUE8VDf00Jvw8w3PqtkbJrArmDGMbi/VPkegjgC1ISRZeSoLmi0nnSSo1Cau8lkuw/a43t63QsxuzY1NDL50lEchCh4D5RZXCpaiIoDRUNqy0EJYirrScATKXqy+wiixSBHqM+JZmd5IWb+palxoVOwFxEfMXgnyd0W5ayOmQbpKsl4IRdIT2iDFBvcXbcQdQDxUN8T5avdffKac5nehvlgI8OyHPY2wH4TNUwy/1QQz8OshkyTpI6Q6foySIbCae6+JaL8KaA9Pij39vB2o5YmpHkTdi0NNShTYNMAbzC6umS0C5VcALIfclYSuimipb6UcknQh923JCJaB3KW9FW5t1fv9v01r8H8aITNkAyFzQOsQt21yDYKxd0hRyFcR5IVApLz6QudkGCLu4f2bL1BPNS3ld3e87bXYD5W3Yh0hK1SVzQNtZJkrw/bBjmPWSnJIAFrSWc+FxeY7m4xZQ/MAO3xfREFH/YenNLfgLSCbVU3gNEjpfN7isoKRSRiHI3kKBSRvbAKa1D2/HqTLyi7XcQ77L6TG9oFcpb0gVHR06LS1k58J6pNZKOIauFhQdnzEVmCwsLrNIxs1/P9r5ftve6ShnllUcPRGLZfXTysiXR0FMVDEecxfDa/FFrVhIQ73KUVdDcUxEN9YfRClhDHtCIkvkCdbl8fSJWDE2sbjXqwvaoCnqJcReSbC1uHSABxnMVQBWW420juw5ygPT4xWinC2ZWktTeYckoGftTCYNSHbVDVmtGXSP7BsCQbYD+KvzJUA9n9Ox7od5CzpE+shYhZJHf4/66I4/SexqIpbLGqL2EbNNAUxvUBq2D8jdVA7XLnCPb0KYiH+cT8n+LSgiUjsr6+1SWKXR8bitdg36o6BvtaAyVxowBf4HhzUcNUIsvdPvJcGbXXJ0ZHcZtJi/W2iWIebSQ6wyarCXLChmrA8gS2E9BfAN960ygNYffvK6CzIGcpn9h23PuaIGrypyhXtIHoA+uhpgXD22iAjsPuACJEsGtOIWO0x0NFJZ+BeJhPbBWulUbI9kGKGHZ0MQ5DYc+peRdXVQsbYRyizpYsgvlGX6sBCnW4O0FKX0Dt9YmtxFXVClHFfWI4vZVh+BKVZlczH1dICz/iWqmjHWKYj0can+HsfpIiugJylvKFrcAFaofs011C+FEFo7AWdZTUHoGlkBYn4N4HDBXFvLu10dnvoa6yb0A8zBe2HOayaYioW4oQ/sPPIJxEfanGmgK7pImBuAWAYhnCmE/2tRuZkg531yzKmqH2+sKWwVJJ2w0eCOGvDUIyqqGa8gw/rIn2uIMAWi8B86Vof+PyHrufRcpt90DOUj6wpbA7GqO6d4W43jAEYQz+x6KmMW6LJpriEhGNpGC+OynIqBz20FwFLQDxcB/YYtgZrdFzD0Tw/RAj0Bn1Lantiluuidq4NATFy8GcPCvckJRxuXtgV/Mmap8PbBHsF81Ro1QRvNQIzAI5a6h6FzdbE2VxHIh4IUsSZufGFgbkQ3a/kNT6/wdylvJ9LYQt0h5FOUW4WhqAv0BrSPVU3DRNBAp4DkFfS8PMp/rajcYfHjqoojgQD/d9zYcN1AH6XASfsHq9mox1vaBuCW6SJgoIaAUpcF4i5ivR/oainMtdagF1PVH7fF/zUA+K6oH9NxHc1+t9DdpI6jfjxmrCLiAKQlUfy8R8Z1QBA/Epu19P6gung5ylfF6fJCQkJFxMTEy8lpSUlJTh4e/GpIsVH4tItHu5Ag8xj0oD4nGfaoKcuD4YejNLKuZbA22G4aiHfgDaAeIRPi+kNSgoyEI6OVwE9/Zyoxjbl4AHcO9r4yluEIh6OuRiPt3MIFRm944SiGjUQR+crtpOijhj8QoNYCWSMBsJeQQ3XBvJuJEo6pMpGbsWFjcEkzzsIWSoA+Qqn6tDL7sEcDOv8AYsjqGni0JO4wZp4z7uUxi1eiwZ893XjcBFD+9C6BCIP8rdoc0iVnmF91GfMPRKGEH/xr2tjZu4CTiqeV42dn1l83r12WNFzEeoI7k8L4nICPIGv4MGuiD/VCPsFVwfbdzATRFABRfLxryjqLeb4eEYYSuguEruDu0TwAO8AfdC2Kcx9HhpAl/A9dfGHdxYEUSdbsnGZ8O8m/VfDxNAdAo1JpfnTRG7vEJKlLoXjzN0SyFCn8AN0UYS7kMxFPSTUzI+H+bVWrDH51GTUKdyeey3BWQW9Qbs2tTCriSo5z6GPhlhIfjvuHe1kYIbJojohYOS8enC3uwnD1cJXQfFNXN3aKYA7ugVmDl5x/cfRfd+a/C4hUeyGPtrRRK4D/exNjJx/YWRpX2CXLzJ6r3yPfAwA0aJqMm5PHVFzPEWwm/1tZDInbgxmrAyvpc4Iku7o1LxWO/VgT02xc1AXczloRsCThmC5C8Kk9j1uEma8BfQUQYievOITBm1vNYqD/ftuCYorpfLs1CAs4j3uzm6KImeg/tCE0UEvCgJUbN1Dmn4D4uXKpTqYUM4vvJjVEwuT08B3MzLJS9pbSPx43EzNREioLw0RBVjHsrCnb1Ub9bwdUvuTkkRw7zYk4OTm9hJyoG4hZqoinPlk4io8IhLkpy2eqdtWuIXc3foroDv9W/yN7sTM1QkX969YHy3qlaS9nXcek00wt0lya2dDkrBbb1SiUxNzcrliRewS/8iiIiKBofXimgZ2SAiomqwjaSvi9uriddwJ2QjooZxTgl+9krDWNO3bLk7MwWc9xIaL4E7qYleuC0aIKqzVVxaEW90UFvcLHdnqIDHRojuwO5q4mPcVE0QNTkoijt4obIujc3J3eksgAsYoV0wl78WZuB6aoQo6oGgWV7oU/YYHyf4NOqePVfnZRGhRmgGjMtrYSWupmao1EYxJ7zQSQ+pBUhwMxS3ydWpLKKKEXob11gL+2Dpftohis4UkWHzOjXY4zoSbf0XtSBXJ0xEPSMUgXtLC//ATpCmm9wXwBW9zuee+gqjb1GP/HNzQg1eviewSRoo6ILN0RZVvyagtde55MFRQlxjFLfLzQkRUdcI0XbYCg3UYXgXdVNjYmJiXpeGKt/G9fM2L7HHvSTech21IjcnWEQdQ/Qh7KgGusIcxdQlMTP/IQ81SocN9zY/enpPApqOSinkq5p1NfFEwr74TXFLY7+P+XzUJ9HRUVFtIhtFVAsvrB8VRFQ2RHVgaXb5PoMdIfWJ2Zwl5aGPYaO8TL4HnirK0ADFPX1VsYzvpx8NRYQYIsttFNeSbzvsC0BCNo6WyHYMNdnLdGWPx0nKS6itXsF/VPbXfQV99eMNEQGGiBbB+sl3G/Yy4Fc3eySi11DjvMxmTxPlmIbKCvEG7Tn7N76C3voxQMBjMkYtYd9JV5rRlyyANW6c5SSiU6APvUtIpqe6ctRF8XBvsMTNeO1U7zd9TfzR3+Ljpkc39ssB9NKP0QLOGSTrDdQJ6XrCxhPwJzc8RqYPQYO9y/vs8ZpFDjqP+s0L+CW5GaZsJivOTLq088tW+UClP7/MzPzoepKLmTllW48Ao9dDP+YK2GWQaBrKFSzbfJQrHPGlu6s2iaqB2nmXY56+JUk/Q7nC9e91dttdWcupi2+4Sd66asWuB8zMN0baAIWnZzJnLHotiIiKRC7NYmZuZ/S668efAn40SjVQ3F22K6h9hBztjt+QiG5j6nqVmuy5uSzPo3ic/i1wF6mMiPz+ylaZiMjaJoGZeWshVTUvMvPuiuS5wY2cQJRu2FIFvGuUaB9qvmSVGd0NMsTDDpn2YgK9yleeHtplob9RF3TP/6G7F1TRZmbOIvf+a5mZF6mpdZ+Zl9lJaeVHOYAuuvEcC2xtmFqj7tvl+h/qghXS3YPreYkWQ66SN7Hd9LSCpJ2K4gi9687uy6lbzcyZHqhgIjNzc2VFLzPzUX9SPjQH0Ek3eogIMUx0GMRt5TqB6kPQNh54tUTfQeK8ypvsubs8EbAZerfTQ0F1q5TRkGxLla1h5qcVSKX/fePXQTd+EnCZjFN71EKpqjE40Y5p6MlZU54ZkE+8ygZPmYHy0GXULZu+lXG4SydRpbI9UNSOmXk2qY41SnMFtNcLy00BPxsoyzHQ40IyfYYaQNgqnnizPHMhNb1JaKanX0nir1AcqW/j2f1NYXSHmbmgkoPM7Cinrrfxe1Mv6rPAaANFDZ0YHilR/vugP62gEgq4lTQrEVfIm3zKnt+TqRFska75XfdwRtzZbJUUNGZm/o28vh69rheTRVQ0UjQHdMUmzxDGZtUlsN2l4LSfLIcRM72J5aKCyjJZbqCS82tjpyT92OM+ceezhSj4KtuYnMirenFGwF9kqIrewnAXaawXQVMJ/p8CHi/LPYCrhjd5hT3/TVLPQnGUNg7IYb/gaZ24W8ycYVdwJFvznEhbnWjGAmOMFUWBLvjJMoixl/LjritJrylHJQbuJm+yWMFsuZrANmrjuBxD2HOssGIuZj5Enos4soXlRFrrRJyICINFczD8oSSB9zBpEYQ/qYTPFJBiIOINb1IkRUE7uaw3URnFNXFJihJ3FUwT1omZ+SMFdZiZkykn0kofSmcKSLToys+oBrqS7xDmcagc3zC2Jwncp4gXSbEDcIDk7oGaLMtg9pxZWC6ajeLBYsJR6flkWMUKPxYWz8z3iypole1ajqSFPkxlgeNIV9ajXtYVCv0XwvE2GVo4MF+TyA3K+H0Jwh2AlyR7GzVVljMK9pHkzWEHxdRAcX0JhrHSt0EOq4cBzOzqTAq7ZTubI2muC6VTBDjK6ss2VEt9oRdTIDxOgtJ3GbrdLmShCmdXcXNZ/TySfATqe0lassIxstnuoriWkHqwkeJezVTUHsQd3BSc5GTOHEBK38l2MkfSVBeWscD1pC+nUf10hpo+gTjaCAs4xNBtASR0hgpOby+qjkNdYiHZYlAbJNmjpKlsFAv7UcibsBMWUZ3SWXETlONQbMy3m5OZ+XB9Utw52185kiZ60Mgl4iV9saagpuoNNU5GcGobQQV+Yei2ABI7Xg1ndhdT4DSrzmhMsu9CXZejLSvMKihdb1hGJREfwHiwGPs0JyuvAXKdy2JmTt7zZSNS2TzbXQP3o4DGOuB3hAUeIH15jdFXbXpDLz1GcHo7IYX2MXRdPhI8QhW7JlgE2Nawalcfkj04DcUNZCh2Q8lNkv41GG+zCjiIy+gm4o2zrDYElEn2kPCygQR8PhsXzom8pAPTWGQrfbEfgPEQ3aHq5xCc+YEFV+UEI51TbCT6LXXMm0JhAStZ/TiS3bKY4YcCxAUdYKUZRaQbj+MYXEsW6FpVFxQy7BSrdtlh8CBXtno5kUbaa+YQEU+6Ui+e8c6ZZfWGCv2MYN4ZDrK99x8jH75O4l9H8P0+FkyNo6zaNZ5kL7uaBR6KEGTp8jcrX1VQLlvPFAEcVxpTYOQTEcz895Khr1QPVGAv1bD/rGMuBj4i2ehKthE5kQaaC7nJAp31dcJe/LnW73yf4GKhWbundqlVXE+IRqQj+Om3pQG2bmcZeqQCSVjqbwTz8Tes6kp8mc6qswaQrIVKVW8YGTV81u8OFnsx9pMerzWuVS5QlT2scf/Yf1j147WT3+39WqMqxQT5hzfrM/bHX+6y2My1Q+oVVVKkXOPOozc+ZDnTk+4nJiYm/pPkYvhl+X7Ktg7xSl+jF6G1AodZ5E+kB/nvpLHEaVeO/LJqtl5Q1R0I5qz13QIVWSIm32Doo5F2kjJoC4Q5cXQNRQFtlqSy+luRJOfgJCfL/3imkvIPWbTzfmlY6J+3XCxv0sVD5Yjox0est3/K93q2J4GA01eMXj2N+cezyIcldKEAy5+pG0SdriGYOevk/DG9O0W+FjXiqx0PGOtaGEKyWqKTIMx8LW5iv06R3YeO/eFQKiM3lSBJP2VNLlRSmSUsDyvPstcgolWsu9vks11lZn5fXU3+0+jV1ZYtjoX2IcNHBcbcgYh3bXuRZA766ilG8LVeJG3Ob6k0QRYP1C/btUKqZvM2D9ZAg/a8pvxXs9DNlAMgytf3rHQZS2uR7GV/SpXs0ScB5DuZJUnNM/ywlwdrPDPzXDXh6bzIXe8kPvmcIaulpeDfWOjtsJwBkeWNdakynZsYRlosEp0g0V+jgkjmnN84xHpmdllVnGTmjIruKOwyM7t6KfPbzzzdTeUMZj5myJ7TUNVLLNTRgnTCP17+HXpDRPnbLU2W49yk50i7dcb95pDh7oKWFpK7W7wmP1ZSKl7CUFhovOzliGhsvO52RBxmZg5RVpqzv+2BKpxl5qwPLAoKrGHm/7kZzNmLG5c5AmpoJ/oJix1DemEYA1qM3nhHSOaR73tXIK0X7/nd72kiUg9PfdFKvt7gxt0WubId/eC1+oGegt308ESF5zqZ+c8Ofm78e1xkZh7gZkA2VxEjVk0rIZtYcJwlp+G2QtSoOdvOpapw3jy0Yurgl/OTXtrrvjVh6eGbGSrun9j8Xf/n7eQLnsmKx3qincx8N0gBUe1lacycvGfRD8v2pDIzXx4V5CYkiZnXkRGrog374Hss+HAA5Ug8Fi1fJeLlyE6vtoqoHR6Sj3S6SKWIFpGvRUW2iKgdnp98yHWiFNdQUPTbP1dUJZWF207c/ve9LOaUf/bEDqpCnmuv+z2moCGrpInIUyz6eBDlaHLXC9nIO+tRuHyWtrtZ+LEgenbMa+tRBdkC+p5h8aeKkxmpnFR+ry14xBKeDCZTUhl5wrouSmIpNxYic1JpKQIbDVx8iSV1fWElk1JJVMWIiIiIl97s9+EXC/bdYYnTepDcpppQ1HLW5rkXyOzzg4Bg1M+acH7rTyam4qiVWrjclOQ31RRDrZIvbWp+MjcFolbL5oyrQJo01RRBrZEs/nnSqKmmkA5krGhImjXVFEStk+d2TBnSsKkmP2q9JE83R9lJ06Yaf9QGGVK29C1CWjfV+KE2inq8a0prP9JBKfJnPZM83bjMFmBHbcI5ru2N7V/TSjopRQF+JnmWEbOieszbuSNO+aK5MZNHDWgZ7ke6aqoh726mcZnmHKa5TNNcumkuzTSXapp7Yjb7HpdsmntkmksyzT0wzd0zzd0xzd02zd00m83G/Ws2+wF33Wz2I+6a2Wwu7orZLBZ32Ww2D/e32Ww+7qLZbAHugtlsEe6c2Wwx7ozZbAnulNlsGe6k2Ww57rjZbAUuwWz2M+6I2WwV7k+z2Wrc72azONxhs9la3EGz2TrcAbPZetw+s9lG3B6z2Sbcr2azzbhdZrMtuF90z9IqJnZSbRPNNtxOvWt2mrPPsZpmtuO269xbmew+2jSzA7dV30qlscfFpplfcJv17RP2PMM0swu3Ud9+UzDINPMrbr2uhToVNDX/rNO1YawwzDSzB7dG1xIUPCLTzD7caj2rzQr/MM/sx63Us3lKlphnDuBW6FjYUyVjzDMHcct1bDor7WKeOYxbql9lUhXVNM/8hlusX8tYqTPAPPM7bpFuvehUlEjmmT9xC/TK/ywr3m6iOYKbr1dTWfksE00CLlanWjpUDDbRHMP9qE9l7rHK5iaa47g5ulToKKstZaI5gZutR347WG2yxURzEve9DvmtZtVHyURzGveN/vivZ/XLzDRncLN0p/geBo4z05zDLdebOlcYGWUK+suiK9Z30xj6vJnmOo5f05Mq+xnrzG+isWQIuFZMN4rFpDP4KploglnknsL6UPbLxwzfaabpJoQTqmgvf6e4LBb4rZnmZzGcOiFIS7a6I9c8YbHDTDQ1MgQxP1k9oHmE4maRKjtGqXwn2v0nk2duOJ3G4luZZ/z2s3cvY5rJt4G9+xOLWabxafbyx8gUU7zXXhd7+2UmF2upRp0/XHDCyQYw2rRib/zJT/GJmWwYnRVMKpZ3/2WDuYFMKj+w0cx6waRS1WU4ppBJ5S02muvtZpVeRmOtP5lV6huLlPcsZFqx/mMg7swIJfEmDvoC4LideDpB+Z54+Lo4+IJY+PQY+Og+Dawko5kjNM1D6pXf1kx/t32dEAsZWTMHFancqGlERHhBMsamDoOd5788/+X5L89///eS/8Fnkkf4op7V///vHsXnEI+ZH3Keef7LQ1OF8JxqcdNBnv/z/J/n/zz/5/k/z/95/s/zf57/8/yf5/88/+f5P8///z8yVlA4IPQfAADw6wCdASroA3wBPikUiEKhoSERSQWQGAKEtLdwukcJ/wv8AP0A/gH66OfUg7T/G6u74b+1ftR7Wdbfu39m/UnJX1L9AHwdeYfqv+s/rv5GfN3+8/7P7Fvox+qv917gf6u/8nqD+Yb9iP+//kPdk/5365e6T9lP+3/ev8v8gH8c/pH/a7Gr0E/5v/u///66P7o/DF+5H7f+1z//9ak8Ofxn8M/0//qf3E7ifmv44/0fsEO53qb/Rv+xzA3j/pT9T/s37Of2v96/wJ+4f4Dwl9VXqBfhv8S/tH5cf4P9reOv1PzAu6v+G/I7+yfuf7Y/8z6JfVn/H/Y79gH8Z/l/9z/Mb+q////4fDp/lfGn+s/7L2Av4p/Ov8F/e/8B+0P0u/v3/A/u/+g/Wr2y/nf97/4H9//Kn7Cf5N/T/9T/fP8X/6/8n/////5Af3j9nD9kyaQUyOO93xjJMt/H5lZRkjjvd8YyTLfx+ZWUZI473fGMky38fmVlGSOO93xjJMt/H5lZRkjjvd8YyTLfx+ZWUZI473fGMky38fmVlGSOO93xjJMt/H5lZRkjjvd8YyTLfx+ZWUZItrpTM1d0rDYt/zf9OjJHHe74xkmW/j8ysoyRx3u+MZJlv4/MqXY7GZ1KZmrulXr2oNP9jM6DB0kDdPt4pmapVaDWGfKz9FR9xbUY6lMzGx98JATNGUmY2DQJCmRx3u+MX8p9jGMzqR+QK+dsH37mwzTr0BslxKQOm30sSmsWF84nSabOyu6GaIoacaJoWaylIxl68usNRx3u+MZJlC/pGqHG1YSlbqZYC5PNkfr6blcuXYNwHF59jZaTlQMj2Iy5XpZS6IqWW6euvJhxKeSyUIUmOVzEDU4Bd34xOOUiV+ic6pHHe74xklh0X7o42BgOAXwhOJ08kbPyh7AOHbqT8IEQOVC4r0zhfj0ti48XVc4//fYfZGYS0STKxRJtaUboPDyoGMky38fmN+8gF3/E/19GRfCDY8iyCJGPJadic3uOpSDIwGflYTf1LFiZicXFeOh0ZrbyPI8jv0WrJkFMjjvctj32PDD+ZTbmPl03sxVNp2JvcdTKKfi/7DGwoJ8MMjLd766RYLzw6i922YsYm81H4Hifiw7rqVeFxSdnnop4t/4T2wC0xjJLDozu26eWQjv6JF4cT8YUYGW3O0+cpIz3tPnJ/YE8V8BYbSq6rjyyP3lT00yLL2wKz3qgv+l9e7jM5+9wDRf9L7EBejAG0IiYotKNwCbMmJBEwX7jvGjTe56IvpZreq3fuuUtDzVZFJlf7E7PhbIciYJKeCQz5bdKw2Lcf7t0rDYt7vqWBmqyo60spwwWZmYDc/4/IF+imNpR/hxtf+bAZXH1BpsaD81d0rDYt/znbpWGxb/nO3SsNi3/OdulYbFv+c6cDGRaS8bxwUYySw5miKFAq6LVgb5HuaRGeObnoIZMr3zkO9h1nVb97aaY+N4WqwbYTXZboZl1pm8poSUy9hAEv6uyDp52x5lxxCHCYdrHUbh2a2pwBe9AcfEmH8+Ms67NbVMYF39cGok1W+qS6JxhgWB1Pf/VJTxPpotNB+kll6IdLncH37yeFHntEUDrKtlamr8Azj6yB7vA8GDYnFpEvuk5ck35kkgzQeb3ZjXAe5T/ZidAw4rFahqV83bl+1hW7758jiEfJS0dJYu+DrypVrl9EUE4rvnrbNbE3N1D0AFRKW/Mw8EtIVm0uiXXn2sA3NJStUzw3bab3DdhwQAh0xVFfVKMkXcAkNii32tOB7/LiwKoU35D7mWxIfxQzQPVIZxcMWjqz8ZNveLjFK1nTHfJNV3rJFSmR7sfOvJyTLYKWyJgRjaEe5IKIAzcawIhshSrSCaGvJdvSJV88bqA3Z4OAAquVOWiF/81T8NSZHtzZd21EVuBjItJeN5W0FXMhOcxuHlJL+5273fM9mb8l+sgCWE+T3Z/TGyE/UMg7HUieOuKHxzqyadihaIJiixo+BE4nKf2jIfeH9vFt7W4lursKstj5lwNciW4Jh07hOinLIp5VHIRSkTDicgMUhsvYYqyjByjZLMrKL5ZDiflpLvFMIaiJ2M//Er7P/DPgdYOGyOwsSMLe0renEVZQK+jGTl5smtwfIZdrYAGhzvjfRbHL6xgfegtNKw3U0KSuW8sUkCDu/ZgfatABUqOz74TEz4UUdBv7rI+U9T+LQbFJYH83L5v/muKATutAxwRY8/UwtyuLhM+74VyVlK9N+pWGsq2I1Ucd7vjGSZb+PzKyzijjvd8Y/4R1eSiZhfGBHKUYzOpTM1d0g+S03nxSYFyvTfqVhsW/5zt0rDYt/znbpWGxb/nO3SsNi3+ye74X7t0rDYt/znbpVzvBBTI473fGMky38fmVlGSOO93xjJMt/H5lZRkjjvd8YyTLfx+ZWUZI473fGMky38fmVlGSOO93xjJMt/H5lZRkjjvd8YyTLfx+ZWUZI473fGMky38fmVlGSOO93xjJMt/H5lZRkjjvd8YyTLfx+ZWUZI473fGMky38fmVk+gA/scaAAAAAAAAAAA/fT5gAADn9P5qf8NwHj/Dc8+2Onv8Nzz7Y9T6fQl6fRt6fMGx6fMGp6f4H2+of/D2Xf4erDdx6Jen95f4ey7/D1wPqAFf4bgw+36Qlf8PVA8/4bgAAgP8NwAAAN/+HrOv4eqAhP8PVAE3/huAef8PXt7fqV/w3AKr+G4q/4eqcv8NwAov8NwCP/w3Gx/D1RY9vol9/Dcdf8PXK/w9gT+G4wP4eqCB/w3CK/w9aH/DcAnP8NxA/4etD/huIH/D16P4bo7/DcWn8NwdvbIjfw3B1/w9dj/DcAJL/DcJj/D2M8OppbuQfD2yrEV/h6uj/D1RB/4erLZ+QV/w3AAAAIsQMQisay0/U4p1dW1DMlQ5mudvwng522aRqo1oI8+IsDdrr+zY7z+r7SPrFdPWb0lDUlynwfkV3WcyB6difvKgvNOKlTqfTROC2yWPNZRwhpegZb0UMg1v2eR/PmUpZikYMmjzGqZy6khjxC15Pq9spzIRJ2128QPLDKMcCIluS5HBVEdl4zI5rHkYJ//7sh+uf3SI790By4HM//sxh5zPhs+UY2jfGviTTiokhfL7GmNnsBwuYbf/lIdBjesTsI6r8SMeWnqHzMWcvUPOrjLFRfP729ef9BG0mLo7Epajlnjn5JVcpXmoGDaV3P+eJh5fvM35jaY2q2YBxlV/UCZTV0vNTTNQ7a+jwVWim/8zxIHAlvyy4/4sgByBovXtqS+onnW7AmciYFQB4t8itU667OF6Ip4DTk7J2LEo5oFeZFezYaEg2Nj2Z12YES+BJOkBrPXlunb+ps+YXetGGM0yczNb0bK2Pb3X3Dysq/3+BpTxN+K37xCgsVIb46ioSbmzDSamBKj0Dsd3GmoLm2hKbfB3IeDMa/60R+fO7QHcN9cSf6Zj7MOZD+AEKYMkY/zfCKWI9fuXAzDMvWQjqzb1EKRQz0NwJSKbBRECTd/HVHgoO96qwL0lCOXDvDwjtzRUPJdRgZWa6XHCAXlrRmFZZxvLNFRr3Okum2fHPHLRHeXBaSrAch2vVJ20lMiHCtpeMAV7C80yO/bqOMiWl0qFJdf/iG8PnDG4Y7V83KlIC6JZpFxtfdtqouMaZyj4HrNKpT39uzbc6gBvre8z1kWQ8D+afNX8Sn2HKj0EaqC/srLpm8FMA7nJwz4/PdvdCkjIUlyPHgphGlxpsGhNdlHp4C8VDVLUYev4vGu37HUUNbpZvFCBkS01+gMPhgHzSCTPZep9Mn3yqZ4EwQct2oQx6K8La11iF8d22o859SG07DswpEW4Qtuf79INhJmgGF4qWBF9iMJVlcG5qrfTgF+mVHJRQCxChy2zJ3e0wYk/xCl27HBL+u5vsjdxYJyc1X8mECb+Rsg9USOPS+E8ccTypsc7z50nLxcvkoiTw6t8RCpKx71x/C+tH6GjbuHUVfYV1kn0X6DlGYSpaekajYUJTIx9/cSdaBHCnD43DFpKi/ewhzs8nXvq/YMZD6zzQ75xl/tOHRWk3QesHj/bOBz+Fu8LGNYMd22/tiC/oPfKkEHLJvxkkc+GUH8+mbydqSLPXxwEvhCCoys50ZiAWft/vCqWDoNNrVGVhl1zKyzEHr0gLN7ffiEw8eWg/eJuB7DkuOlLtqtNPABVhHs5SP2WUYxrhZ4QJiZFIGyEMV5gfNxK4v+CAdRwHsbO6wmsDctel4jHQMhidtp1ia6+AIzhoQbKXfyHjg3dRGKjEjOzbkqHEtrrT1DJRbkucJH6YI+xOUXdr0zBNr/MbmqWjaEwVlbr7wu3oPABvtX19vI4it+rUxJ9b52n7B8thz1CmitgxATHrST7JZY5A3KU29Ln4ShdBbncO7lc1qiSlm+F4Xm6PQNyeBYeLzGpwqjp9D4q5yb+xOPIaR5K3cVDDy83aVf2WrXYIQFlXP6t/MtgDSxbCWmxGSKatc5RiE+p9gL7ztHW3mjCJ2JFgNQ0VnemWhBzjWXMc/12hpcE8UlwtNBeNx0xgpgjSIFtDjiSbafHH4KeX8PyZxMdVw1s2Qan9ZMs8C6jwfCV01ZcqVzvDbk76RKkusXYRwjoWfQUFGwPsMpDQiePlQPDRWGDhp47OYmZSY7og6UjoU0bBFYoCgup5hTrWh77znDi7SDMEHRjqWq8oBQf1uFqKtUABISpADvVd4fx5ez0lvGvdCm/Z6TQ2rN0QOkS6ibKB7WusUFiA5NyRZ7ttfLRSMD9rAlq7jncq5h9JllJctGqGK1Zev74w0MVCZdGD3tDK7q6c8VblBWb9ruZHiuHh58w21uIH8f4FKw17hzDSdL8O8uKOggAZ/8NwR7JEXSDnCLUgoc9wu80r1zvAD+zefg22P62txlxX5/ukR3rphZ69AP+Pi3JQ/9wkBHUBFHJznbpLzOo402nLlxgj9Y75kC53iR921Q4mqhXfBLz0MV7uNsPiN8GnHKKAdIn+g8i321l6Oq+bsH+6/FnFbwJbtxFKhairuezv1LrXwe7umtLLbGa1jKei5ZH2laXVbtFbNivnUGbA7oqxOKgfwsWMLGzm1EA6ELrO9lWkLfN/he3PENJnMjCXB6oExzaiAQw12Cr7IxWb8bhlQ1oaEv7sv5bGl6VA3S5eY35ERpzI5HuYsKiNv6QFKZI6f3UZpet2jA46+KrFjWws/FuZ1TSUzLfRr9POCdG1ErQgbXfSPAQTl0L9WVl8xHcWb4FMrlx6hYhKUkgR5BnLbpnIVx2mAiunpoqsJli9yLJM4EDT6ZJzpR2VytLAQ64FUU/vygq544sdODLF/Q6Dd25NNktnk9+Yvyjg1YMzIRJ5d/yNk5hgNF+xK41kPW2F0aCPq5ABMvD/336BvKECE0alk0nBBiqJBd8W6iZ82QLH+9YWdwIeAT7lM+4N4mFXxZMSmxpDYqajd6ZxZPXnVxslD1+MQaJCbkQh41wEoE3Q32xML+9o1okx+sb7Lb+cp0+BvthjkEuu3/J7pkpc+OIwY6Kff2I8OZOjcOuMUzMdF2AJbO9LT0fsUJxFkEU3LA4DApKlnVuoO1x5D6mXYKnnKCh66bve6yHEQu9caX3T8Qq+cg/VzwQ3PMWlX1x4PtugmZuBHwXyuXUmkqLRkbqFDpAaDsMDLecEM+rG7hHnEgPdvDa2TQDQFBH3h6NHCjieFvHJ+ZZNlFjcjEJVeYqEz0CuQvbvQsDo7RT87VfEKH5CESJ7oBQRRkD/SIRadOd/pQaFHvzfpvxcoEBgnypsNeuqNBX4XdAzOsTjOHwQvYiXLu11KlNaQfqRvSWJvjcZnu58srDushz9PCo9TIRhKcByaSWj71vUanW/hmsPanRE5my0UTjgfrDPlJhwQv4JCA25q5fUn39vlnO8UqDWpkVYzo/aTFhXEnfmRVEWmi594MkPH+BW9EmqIYoQF1KtLHrghEgatUjWsflvnHS5D3tH97SUevCzlr4RYSK0LnjGOkPTbnxFw0EhBWxoohl9amOZaDrUoYRkG6jk/wFx9QWiuJkBd2tpX2O9coAmwbvPTVF80NEbvavtB9wV1c02bo8Z/VMZ1kg5GAhdT+7zjCpBoIdBDvQ9sq/PEuUj6alN6nlf26mnv330RRYyoND7dKfDf9mS4U/L1ZTzTOO0deEjl1cD5NB+7skaVNe8R8DJjxveBIvqLXeScTYQmATE36aYNSGJBQPuYxtthJ7sMjApuhrpVmPNI5++dx2FzZOURSyPTokLZDcl7z4XzXcjmhv36SBw3o4Qcwo1XTKDz/huC1P8C5A2IbMR8RARViTRLvEZQO+yLkHwXIkTl5oALyfGGV81E8zkiSJrtOrrE9yYV5RtumAjVqLt7UAMVD+Btm/JAzFEI00hUo6xKyDU1JQDPUTZxkiahLGPlKSmBcMadTKWwaMrIYZReZzQz/g44dlL/dcerpdEQ03gTF/YLWEOQkk61xAFkI1Tv6NUxhL1Hd6GztR2Dus+BnQ2GkdPr/Ynqw573KBk3KTEfc5RajD+zzlbP+ZFXHnGhN/SmlNdYogRTxJKya+pZzDPTgdh1YcAqU6Cu5sg7hTU4AIKwrMik2OarG266qdedb6B845/VC0OM0ZcWOVBnffeSjAfXGWJKgU9JdVUiCp4ewgYojG4GBkaeiROAeuQw+MSeqe69opPqBe6i5ZyruCLmwmmOgKro/RpObgEjQA97V75JfqJy4wIVHlg/1NgOewSPjCt4mya7MYj1TskV392OfSpEs3EvR1hNfnbFniIO/dotmqktXb3EnQPFLUlIDG+D62vvcJHS6XHYqz2id5fcrvlfVwGWtQEV9b1zDYE43c9WhC5WMAAgngeptvK5Vq8y8mo5qOblFiysr7uk4EXeOU+xzccCusJZjGHuug6pqX6oZ8SZK/kj0PyHZrZXmGfqE+PZsiKWZ2gYzNJWZlckU7pf/D5bnr0X/CpT8EjDCfLFR9gOE48lRCj17dlNtvyjF60Z7+A1kuuw7cr+F8686F7o3SqUlhUgxROEYcrnqKxq0iSSxol3d9ky7XY/2PCfMoxP0MMoemEYW+5eVa1+kTRjcd3uaBXALOddxqwGuTsH6lkCSsHtZZYTLbT5vEmTa9//5wR/FST+qwIrDc0HtqgtjDUI3kgVKu61kusrNOUxTrPo4PwsjEXUZ01+IuZv47KIB/W0SohnA/nSe2UkjnlPnxj1BR0Bawsqs3o4Xn2gcys3cpxr6Wjl8loOfVx1XUf54lEa/x99p61nmJL4wu4N2VB0VWfQ6SM5EiNtXKvZMUaHTb3vR34AYVJjtwmm/w+aq+JrIXTF2wRCr5zfEhbEsuUwR8qMPjCZlAs1mghh7CJwnczANbOY4fY3W8j0soQXC8+/316RpVf5bqrkZ0SBTTZ5c3wI+CxfjZPTFN0Czc7kepZk5zR7QiW9QywWAnA6SgL3gSpt1/V+VlHmMuIpmxXfd9IiYqSoE5n40UGMfhUqQtTLisJC8UfBF7CAywnLrqUxAtx07BwGa7aTVW0/mX7H/vp6zl3tTEaivSA5YOm8baNyxFV11S6ISWvM3V7zXBS7L/sowRktHS+mCKyNI2z3TuvEX51CEVQ5D4pvFtmlRiqEARe1vCIVaUO2venl7B2XRUvovUceC3xg9DSB0ftduQfTKn75m1XfnB+vJ2lJcVpIW3SoI6r6nNdC4UYZ9iZcbx7752pw8yXxN+nrXfl2+mkLGrfusphj10aDkfHYqaPkiV4zJlgNeCz8q25EYxEkGBwqZ9EdIdvlyCdL4rES69fjgTmb25RsthZJitmlgfHtbRHKHFVTZRcXytOFf5GCyTuZ8QoJpdBMZ7pfU8cWPQILQ+RRK5oR1t0UoYMDj1rJE5yBIpPVSLR6Hmm7YwgT8qLSEdL+NM30Z8oMvbbsBcFqItq/ONvNLZaENv6InViiYhy+N8KMxlEp6reEgSKZuNODcECY3bFKsQIKfuY1RYffMNRJHuVtQ2gvgtYHIhwiff5hqRj4aXM4i4OOkoiRKPVwUORXIYY82dWxmBAa/66dunhaMIu3E1pRjBtcA/Mg3zJK3sneR4vpStdBdFTyLmb/SE9tt5g4i7PwrMQo4UmRUEXuR8UD3mBhB3+6DmATYH2Gpf1kL78Lj00a1UqXXOMiRFYu8YVtwFcFov93iGak5STZ2bWpEmk1Lp1khciWmi4sMI5UhTOBeGke5Ch1lVhE6ps4e6uO+hMzps/GsPa97KX3ZgBvFvP8QXsY5HuCfdLWyGtvDRskHZroFJY8nW59CQsQbYsJabw6LYYo9ibpXKMOsWQui+MycKkd+KsnviblwqVXL3mAydgLAHBUG9AtiCJa5uotqEA9ZmgLygTH4dZ/r2g6pm4cn5naIzavrBDbKR6Iji15i+FlTywg9J29CWVCO418KtHpfKi3IXjWwO0YkNiHkX8dTnijHcj95KCk7rcr9iQQs8OxAwdU+vNIxnTak1TPnQLkxKlJ1AjdVJJcIbYHVqXNc35ujzBC/LYj48ejwJ/G3eIv3o0PEuSUwX8EeCgtMKizFIRRQcfL+ZUQWTvKND118BhAbE/3Po9pJi/yPO9jT7y6N+T7Uic5V3HrfSp8eKZgUla6DzMg6IfZamK0iH6ZYwEp3erIte2wgdNn8qCGpXuMkvgAtKDtgwbecWSBqiUAKY75h68+pSHDLVtU45f5qijj+apGZXbr7VWy3dxGIUutC+44FvV42i4ZqP+qlK8ZkgHwpsPkO3YyKLlR0aOnIcDFeyRWf8mZCr86Y57khrZK5DmTvfK4BR3Be69WLrNOqHVnI6cjmyeG2MhtbhWDh2rSUxkUL8wC6CCl04JD7hRRILAduWGVKtd5n8Y+pN2dFlem0jL5VKfnlumKjtQHNRB9M2PtGQxQ3X2LsZA3f6zspMODBQaxo16ie7/fIe2WYY1OJFplr6j/3vmgAEWajf/6nYUhG8yS+XK42jQYtNE9Gp8BoZD/vHJX/VLs4i4w7oY5iTFguYls9aNexl5QmOUTkWspSbBdXiRlbMIc99bem/hx89cbN92Wm84V/IzoRgGDlejYIwiSNlF3xA55ABFWnLQayEmwDb8/XgjP5WYUwDGrviuaK8dtNKgGFPHFclkZSZlYEqnp83r/D1if/lP/SXbHHDTO8EQ1rBVTqZVZJQToljfPKz8MliM2ypM1L+FDs+W/2W24R/TeiGychaYf60VEKDwyLFUKtswFAg8MdRNO+BDHZYLxPdpwc3BOlhAFWqbw/Tnane7lPn3AZv2RHD6+Tcq7cBU4ejtEuuNEnas68pPz0qJaZJ5xg8n4JXSxwbjlP7yuTlM+4fJ1zbIVViblyEvpn/dSzW2yMag5j91uv8mD5sXinFZQync03SDwkJoKgKuN2rwSV6QQrqjkB+6ZL0X+2NT45bQZ5pnbMjpu8gJfuvvEt02ORe5IuJUykZlzDR5SELBUGTN2i6q82Q2HDDm7ENRaN49CBV0Wb0zPk3vtGb5u5wVX9xPlbVjfEHsHxHYrG895nidAj1tRsVrS/RCdnVJNElKn4pgQahlJz4w0TQ4bnVeyJ2MWj8oUH7n5PhaAMRXNbN7+teqP/0tz5WfXxPrcUl4hNaLHMyIfRJtvq/Elpef8GxNeDQE7J0q9pOLgT1LMRbVc6sOevNGJX1dvaYPq7Kndrgs9irKL1/at6a3SiMk+P7IdcJs8qmcoe/xIoW+fujdZX/KX8PWkg/995bkvHQUvcE1ZDw9moDzQzAwrAfVUdWcvfCm5aHJJgep3VFMgPQjihIqs4nTv+QURhvyxDtiZJXB23mUEUWHxYWRt0Da+2/Hvh7kSEHJVC11omgam2m1zrjXTR465A1ll9nRZtZgLA10uW8o08TiyvL+QvaO/gZMgBPrCaV/frPBkqmpcop1aj7zQEudSkI/eQQ6u8m3se3rgf25SIm8/qMV5322txZH5MSUgvvHog+vnmzeLCpxpvrHhThMVUd3JQ5598CPBnPj8/dIlEZFITcjWA78ryi9qJvjGOXdcak6actY/7DNpNdvoJZVHCCGLR/wsL67ctdfVuk8ro91CmxyEgIR8n2XsjRtL4rFVDbVSQwJM5wxTlMp1DauYraXETFGUYR5DrWOsqUjKZ5ZiadrNH24GiN5TipRANXvwem/4Ma7afeZG72azRrm2v4GqEzPtcWgdieoJfjKIGTF4f049eW6eR9YefgzSa9mTL01kYz4MkWCMutCtc/rFaiQFafd+AvGmUv92ZI5THC4jMLOM/MFO+1xadlZxm8ZXZR2wsyyLGtcr9EemtD3+7lDf+dZonNV7f2g0WHyDg5vc0EDRWo+B682JJ2fmQeWp0PjHG6gcCPbRvNXg/8TfK+fEi/u61nXNzSrL3Cg+SmjfUaeFxr8ggRHDJ4ipQm7YMG3RReazgC2T6j4BQWgJpDs7GxEADaM2Ms6gSr7cVbRi7PywZLSZQBKjcj3o6US/s2G8o1RReFVoK5LRUJrSxOG88SjssYnpmP0ck5/aYZ9EJYdcZo85gl+VVrJKHUzRlBS0hBgSuxD4132DthF//R8Roy7gAAEabEOMeXido2Y2mCSBK8Y5kcBGlunfVBdL77OnshTtyxFpRa2RQ5oxbzHoO3rH2VZl+9sMHL7+wCuM4Y/rzaqmnhqSCc1SOVL4JKInmHqz5UFIp6XhxGBBE5MQi7Di0fypH/MVCJBcbVLt4Gl4qvquwzodW9TRWHMw3CjhwmreVClrmVHIEcUG0cjSfHlpHkq1xIBKpa6yI89cPjnSAAAAAc8IcO5aK/8vctFf+XuWiv/L3LRX/l7lor/y9y0V/5e5UuEEYnJXCclcJyVwnJXCclcJyVwhpAkV/mUv8yl/mUv8yl/mUv8yl/hALVOSIhOSIhOSMHlwgAAA==" alt="Postal-law-firm" class="block h-9 w-auto" />
+        </a>
+        <div class="flex flex-col leading-tight">
+          <span class="text-sm font-extrabold tracking-tight uppercase">Postal-law-firm</span>
+          <span class="text-[11.5px] font-medium text-[var(--muted)]">QA &amp; Commit Audit</span>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="themeToggle" type="button" class="ctrl cursor-pointer">Dark Mode</button>
+        <a href="https://www.lumpkinandpostal.com/" target="_blank" rel="noopener" class="ctrl">Live Site ↗</a>
+        <a href="https://postal-law-firm.vercel.app/" target="_blank" rel="noopener" class="ctrl">Dev Site ↗</a>
+        <a href="https://trello.com/c/x5qgeppH/1029-postal-law-firm-pc-hard-deadline-december-01-90dfk-nov-17" target="_blank" rel="noopener" class="btn-brand btn-trello" title="Open Trello Card">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8.2 14.5c0 .4-.3.8-.8.8H6.5c-.4 0-.8-.3-.8-.8V6.5c0-.4.3-.8.8-.8H10c.4 0 .8.3.8.8v11zm7.5-5c0 .4-.3.8-.8.8H14c-.4 0-.8-.3-.8-.8v-6c0-.4.3-.8.8-.8h3.5c.4 0 .8.3.8.8v6z"/></svg>
+          <span>Trello ↗</span>
+        </a>
+        <a href="https://github.com/Fuelweb/postal-law-firm" target="_blank" rel="noopener" class="btn-brand btn-github" title="Open GitHub Repo">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.06 11.06 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          <span>GitHub ↗</span>
+        </a>
+        <a href="https://www.figma.com/design/hNDPHD8jAPtQpcrPurDBXl/Postal-Law-Firm?node-id=85-1053&viewport=-83%2C911%2C0.23&t=KkWMdkZSfpVfiZR4-0&hide-ui=1" target="_blank" rel="noopener" class="btn-brand btn-figma" title="Open Figma Design">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#0ACF83" d="M8.5 23a3.5 3.5 0 0 0 3.5-3.5V16H8.5a3.5 3.5 0 0 0 0 7z"/>
+            <path fill="#A259FF" d="M5 12.5A3.5 3.5 0 0 1 8.5 9H12v7H8.5A3.5 3.5 0 0 1 5 12.5z"/>
+            <path fill="#F24E1E" d="M5 5.5A3.5 3.5 0 0 1 8.5 2H12v7H8.5A3.5 3.5 0 0 1 5 5.5z"/>
+            <path fill="#FF7262" d="M12 2h3.5a3.5 3.5 0 1 1 0 7H12V2z"/>
+            <path fill="#1ABCFE" d="M19 12.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z"/>
+          </svg>
+          <span>Figma ↗</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section class="cf-hero">
+    <div class="max-w-[1160px] mx-auto px-4 sm:px-6 py-8">
+      <div class="inline-block px-2.5 py-1 text-[11px] font-bold uppercase tracking-widest mb-3" style="background: var(--accent-soft); color: var(--accent-dark); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);">
+        Post-Handoff Verification Report
+      </div>
+      <h1 class="text-[28px] sm:text-[36px] font-extrabold tracking-tight leading-tight m-0">
+        Development &amp; QA Commit Audit
+      </h1>
+      <p class="text-[15px] text-[var(--muted)] mt-2 mb-0 max-w-[68ch]">
+        Clear breakdown of verified fixes, design &amp; scope updates, content changes, and open regressions across all 239 commits on main (2026-08-31 to 2026-12-03).
+      </p>
+    </div>
+  </section>
+
+  <!-- MAIN -->
+  <main class="max-w-[1160px] mx-auto px-4 sm:px-6 py-7 pb-16 flex flex-col gap-6">
+
+    <!-- ARCHITECTURAL KPI GRID -->
+    <section class="kpi-grid">
+      <button type="button" class="kpi-cell" style="border-top-color: var(--accent);" data-jump="audit:all">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Total Audited</div>
+        <div class="text-3xl font-extrabold tabular mt-1" id="kpiTotal">—</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">239 commits (Aug 31 – Dec 3)</div>
+      </button>
+      <button type="button" class="kpi-cell" style="border-top-color: var(--warning);" data-jump="audit:bug">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Actual Bugs Fixed</div>
+        <div class="text-3xl font-extrabold tabular text-[var(--warning)] mt-1" id="kpiBugs">—</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">Verified QA fixes</div>
+      </button>
+      <button type="button" class="kpi-cell" style="border-top-color: var(--success);" data-jump="audit:scope">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Design &amp; Scope</div>
+        <div class="text-3xl font-extrabold tabular text-[var(--success)] mt-1" id="kpiScope">—</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">Specs &amp; client updates</div>
+      </button>
+      <button type="button" class="kpi-cell" style="border-top-color: var(--error);" data-jump="audit:regression">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Needs Fix</div>
+        <div class="text-3xl font-extrabold tabular text-[var(--error)] mt-1" id="kpiReg">—</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">Open regressions</div>
+      </button>
+    </section>
+
+    <!-- ACTION NEEDED STRIP -->
+    <section class="panel p-4 flex flex-col gap-3" style="border-left: 4px solid var(--error);">
+      <div class="text-xs font-bold text-[var(--error)] uppercase tracking-wider">
+        Action Needed — 6 Review Regressions
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[13px]">
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>HTML sitemap incomplete &amp; unstyled</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/postal-law-firm/commit/eab31c2" target="_blank" rel="noopener">eab31c2 ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Restore blog/attorney/legal links &amp; CSS in <a class="underline font-semibold" href="https://github.com/Fuelweb/postal-law-firm/blob/main/_misc/site-map.md" target="_blank" rel="noopener">site-map.md</a></span>
+        </div>
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Undefined sidebar(this) handler</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/postal-law-firm/commit/16aaf68" target="_blank" rel="noopener">16aaf68 ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Remove inline <code>onclick</code> in <a class="underline font-semibold" href="https://github.com/Fuelweb/postal-law-firm/blob/main/_includes/sidebar.html#L8" target="_blank" rel="noopener">sidebar.html#L8</a></span>
+        </div>
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Blog archive layout commented out</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/postal-law-firm/commit/ee55bf0" target="_blank" rel="noopener">ee55bf0 ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Uncomment <a class="underline font-semibold" href="https://github.com/Fuelweb/postal-law-firm/blob/main/_layouts/archive.html" target="_blank" rel="noopener">archive.html</a> or disable <code>archive_pages</code></span>
+        </div>
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Legacy lumpkinandpostal socials</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/postal-law-firm/commit/854698e" target="_blank" rel="noopener">854698e ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Update Facebook/Instagram URLs in <a class="underline font-semibold" href="https://github.com/Fuelweb/postal-law-firm/blob/main/_includes/footer.html#L40-L46" target="_blank" rel="noopener">footer.html#L40-L46</a></span>
+        </div>
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Form disclaimer modal &amp; copy</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/postal-law-firm/commit/fff2f29" target="_blank" rel="noopener">fff2f29 ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Wire <code>.open-disclaimer-modal</code> &amp; copy in <a class="underline font-semibold" href="https://github.com/Fuelweb/postal-law-firm/blob/main/_includes/form.html#L33-L37" target="_blank" rel="noopener">form.html</a></span>
+        </div>
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Starter llms.txt &amp; _drafts collisions</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/postal-law-firm/commit/e45324f" target="_blank" rel="noopener">e45324f ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Update <a class="underline font-semibold" href="https://github.com/Fuelweb/postal-law-firm/blob/main/llms.txt" target="_blank" rel="noopener">llms.txt</a> &amp; prune old <code>_drafts/</code> pages</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABS -->
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn" role="tab" data-tab="audit" aria-selected="true">
+        <span>Technical &amp; UI Audit</span>
+        <span class="tab-count tabular" id="tabCntAudit">0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-tab="content" aria-selected="false">
+        <span>Content Changes</span>
+        <span class="tab-count tabular" id="tabCntContent">0</span>
+      </button>
+    </div>
+
+    <!-- FILTER BAR (SHOWN ONLY FOR TECHNICAL & UI AUDIT TAB) -->
+    <div id="filterBar" class="panel p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="searchInput" type="search" class="search-input" placeholder="Search commits, files, or notes..." />
+        </div>
+        <select id="categoryFilter" class="ctrl max-w-[260px]" aria-label="Category">
+          <option value="all">All categories</option>
+        </select>
+        <select id="authorFilter" class="ctrl" aria-label="Contributor">
+          <option value="all">All contributors</option>
+          <option value="Arati-Ninja">Arati-Ninja</option>
+          <option value="AshJanus">AshJanus</option>
+          <option value="github-actions[bot]">github-actions[bot]</option>
+          <option value="KhumboMunsaka">KhumboMunsaka</option>
+          <option value="mattpsdtohtmlninja">mattpsdtohtmlninja</option>
+          <option value="Travis Brace">Travis Brace</option>
+          <option value="travis brace">travis brace</option>
+        </select>
+      </div>
+
+      <div class="filter-chips" role="group" aria-label="Classification filter">
+        <button type="button" data-verdict="all" aria-pressed="true">All (<span id="cntAll">0</span>)</button>
+        <button type="button" data-verdict="bug" aria-pressed="false">Actual Bugs (<span id="cntBug">0</span>)</button>
+        <button type="button" data-verdict="scope" aria-pressed="false">Design &amp; Scope (<span id="cntScope">0</span>)</button>
+        <button type="button" data-verdict="regression" aria-pressed="false">Regressions (<span id="cntReg">0</span>)</button>
+        <button type="button" data-verdict="disclosed" aria-pressed="false">Pre-Disclosed (<span id="cntDisclosed">0</span>)</button>
+      </div>
+    </div>
+
+    <!-- LIST -->
+    <section class="panel overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-[var(--border)] bg-[var(--bg-subtle)] text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+        <span id="showingCount">Showing 0</span>
+        <button id="resetFiltersBtn" type="button" class="hidden underline bg-transparent border-0 cursor-pointer p-0 text-xs font-bold" style="color: var(--accent-dark);">Reset filters</button>
+      </div>
+      <div id="auditList"></div>
+    </section>
+
+    <!-- THINGS TO TAKE CARE OF FOR NEXT PROJECT -->
+    <section class="panel p-6 flex flex-col gap-4" style="border-top: 3px solid var(--accent);">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-dark);">Developer Takeaways from Bug &amp; Regression Analysis</div>
+        <h2 class="text-[19px] font-extrabold m-0 mt-0.5">Things to Take Care of for Next Project</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[13.5px]">
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">1. Audit HTML/XML sitemaps, archives &amp; <code>_drafts/</code> before handoff</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Keep blog, attorney, and legal routes in <code>site-map.md</code> with CSS, don't leave <code>archive.html</code> commented out while <code>archive_pages</code> is active, and remove colliding <code>_drafts/</code> files.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">2. Verify inline <code>onclick</code> handlers &amp; JS modal hooks</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Avoid dead inline <code>sidebar(this)</code> calls when using <code>sidenav.js</code> listeners, and confirm form links carry <code>.open-disclaimer-modal</code> when <code>mobilescripts.js</code> expects it.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">3. Lock rebrand copy, legacy social handles &amp; <code>llms.txt</code> early</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Avoid blind global find-and-replace across quotes/YAML (which caused reverts and YAML breaks), update legacy <code>footer.html</code> social links, and replace <code>llms.txt</code> starter placeholders.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">4. Re-test Decap CMS fields &amp; Liquid loops after YAML edits</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Verify <code>admin/config.yml</code> categories, multiline descriptions, <code>titlebar.text</code> placement, and Liquid loops (<code>reviews.md</code>, <code>areas-we-serve.md</code>) after every CMS update.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">5. Catch broken links, tel: formats &amp; trailing slashes upfront</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Check for <code>href="/"</code> card placeholders, nested <code>[[...]]</code> Markdown links, unlinked phone numbers, and trailing-slash parity across menus and <code>vercel.json</code>.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">6. Test portrait crops, accordion height shifts &amp; touch hover</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Check attorney head clearance, fixed background height behind accordions, Firefox <code>html { overflow-x: hidden }</code>, and <code>@media (hover: hover)</code> on touch screens.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)] md:col-span-2">
+          <div class="font-bold">7. Pre-check W3C, contrast, WebP sizes &amp; Lunr phrase search</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Run W3C/WAVE checks on SVGs, verify active nav contrast (<code>#08652D</code>), compress <code>social-share.png</code>/hero WebPs without duplicate logos, and test quoted search queries.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function initTheme() {
+      const root = document.documentElement;
+      const btn = document.getElementById('themeToggle');
+      const saved = localStorage.getItem('postal-audit-theme');
+      if (saved === 'dark' || saved === 'light') {
+        root.setAttribute('data-standalone', saved);
+      }
+      let mode = root.getAttribute('data-standalone') || 'light';
+      btn.textContent = mode === 'dark' ? 'Light Mode' : 'Dark Mode';
+      btn.addEventListener('click', () => {
+        mode = mode === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-standalone', mode);
+        localStorage.setItem('postal-audit-theme', mode);
+        btn.textContent = mode === 'dark' ? 'Light Mode' : 'Dark Mode';
+      });
+    })();
+
+    const AUDIT_ITEMS = [
+  {
+    "id": "eab31c2-sitemap",
+    "section": "audit",
+    "date": "2026-11-24",
+    "author": "AshJanus",
+    "source": "eab31c2",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/eab31c2",
+    "extraLinks": [
+      {
+        "label": "_misc/site-map.md",
+        "url": "https://github.com/Fuelweb/postal-law-firm/blob/main/_misc/site-map.md"
+      },
+      {
+        "label": "html-sitemap-desktop-menu.html",
+        "url": "https://github.com/Fuelweb/postal-law-firm/blob/main/_includes/html-sitemap-desktop-menu.html"
+      }
+    ],
+    "title": "HTML sitemap drops blog, attorney & legal pages and has no CSS",
+    "files": "_misc/site-map.md, _includes/html-sitemap-desktop-menu.html",
+    "verdict": "regression",
+    "category": "Redirects / sitemap / URLs",
+    "explanation": "Replaced custom sitemap with desktop-menu include, omitting blog/attorney/legal links with no CSS."
+  },
+  {
+    "id": "16aaf68-sidebar-fn",
+    "section": "audit",
+    "date": "2026-10-20",
+    "author": "Arati-Ninja",
+    "source": "16aaf68",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/16aaf68",
+    "extraLinks": [
+      {
+        "label": "sidebar.html#L8",
+        "url": "https://github.com/Fuelweb/postal-law-firm/blob/main/_includes/sidebar.html#L8"
+      },
+      {
+        "label": "sidenav.js",
+        "url": "https://github.com/Fuelweb/postal-law-firm/blob/main/assets/js/sidenav.js"
+      }
+    ],
+    "title": "Sidebar toggle buttons call undefined sidebar(this) handler",
+    "files": "_includes/sidebar.html, assets/js/sidenav.js",
+    "verdict": "regression",
+    "category": "Menus / navigation / sidebar",
+    "explanation": "Inline onclick=\"sidebar(this);\" remains on .open-button while no sidebar() function exists."
+  },
+  {
+    "id": "ee55bf0-archive",
+    "section": "audit",
+    "date": "2026-10-21",
+    "author": "Arati-Ninja",
+    "source": "ee55bf0",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/ee55bf0",
+    "extraLinks": [
+      {
+        "label": "_layouts/archive.html",
+        "url": "https://github.com/Fuelweb/postal-law-firm/blob/main/_layouts/archive.html"
+      },
+      {
+        "label": "_config.yml#L57-L68",
+        "url": "https://github.com/Fuelweb/postal-law-firm/blob/main/_config.yml#L57-L68"
+      }
+    ],
+    "title": "Blog archive layout commented out while archive_pages stays active",
+    "files": "_layouts/archive.html, _config.yml",
+    "verdict": "regression",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "Entire archive.html template is wrapped in an HTML comment despite active archive_pages config."
+  },
+  {
+    "id": "854698e-socials",
+    "section": "audit",
+    "date": "2026-11-08",
+    "author": "KhumboMunsaka",
+    "source": "854698e",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/854698e",
+    "extraLinks": [
+      {
+        "label": "2e46191",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/2e46191"
+      },
+      {
+        "label": "footer.html#L40-L46",
+        "url": "https://github.com/Fuelweb/postal-law-firm/blob/main/_includes/footer.html#L40-L46"
+      }
+    ],
+    "title": "Footer social links still point to legacy lumpkinandpostal URLs",
+    "files": "_includes/footer.html",
+    "verdict": "regression",
+    "category": "Footer / privacy / disclaimer / accessibility page",
+    "explanation": "Facebook and Instagram links still reference lumpkinandpostal after Postal Law Firm rebrand."
+  },
+  {
+    "id": "fff2f29-disclaimer",
+    "section": "audit",
+    "date": "2026-10-21",
+    "author": "Arati-Ninja",
+    "source": "fff2f29",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/fff2f29",
+    "extraLinks": [
+      {
+        "label": "e8e9e6c",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/e8e9e6c"
+      },
+      {
+        "label": "form.html#L33-L37",
+        "url": "https://github.com/Fuelweb/postal-law-firm/blob/main/_includes/form.html#L33-L37"
+      }
+    ],
+    "title": "Form disclaimer modal unreachable and checkbox wording truncated",
+    "files": "_includes/form.html, assets/js/mobilescripts.js",
+    "verdict": "regression",
+    "category": "Footer / privacy / disclaimer / accessibility page",
+    "explanation": "form.html lacks .open-disclaimer-modal class for mobilescripts.js and omits 'and agree to'."
+  },
+  {
+    "id": "e45324f-llms-drafts",
+    "section": "audit",
+    "date": "2026-11-06",
+    "author": "AshJanus",
+    "source": "e45324f",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/e45324f",
+    "extraLinks": [
+      {
+        "label": "llms.txt",
+        "url": "https://github.com/Fuelweb/postal-law-firm/blob/main/llms.txt"
+      },
+      {
+        "label": "bdbeea2",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/bdbeea2"
+      }
+    ],
+    "title": "Uncustomized llms.txt placeholders and colliding _drafts permalinks",
+    "files": "llms.txt, _drafts/drug-charges.md, _drafts/wrongful-death.md",
+    "verdict": "regression",
+    "category": "Migration leftovers / unused code & files",
+    "explanation": "llms.txt still has '# Site Name' placeholders; _drafts/ has 4 empty files with colliding URLs."
+  },
+  {
+    "id": "455003b-init",
+    "section": "audit",
+    "date": "2026-08-31",
+    "author": "Travis Brace",
+    "source": "455003b",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/455003b",
+    "extraLinks": [
+      {
+        "label": "ff96dbd",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/ff96dbd"
+      }
+    ],
+    "title": "Initial Jekyll theme scaffold and Vercel CI/CD workflows",
+    "files": "_config.yml, Gemfile, .github/workflows/vercel-production.yml",
+    "verdict": "scope",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "Bootstrapped Jekyll theme, UI component library, Decap CMS config, and Vercel workflows."
+  },
+  {
+    "id": "2fcd56e-migrate",
+    "section": "audit",
+    "date": "2026-08-31",
+    "author": "travis brace",
+    "source": "2fcd56e",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/2fcd56e",
+    "title": "Migrate Lumpkin & Postal pages, blog posts, and navigation menus",
+    "files": "_pages/, _blogposts/, _misc/, _data/desktop-menu.yml",
+    "verdict": "scope",
+    "category": "Missing content vs. live site / design mismatch",
+    "explanation": "Replaced starter placeholder posts with migrated live-site pages, bios, legal copy, and menus."
+  },
+  {
+    "id": "45e6ce2-slashes",
+    "section": "audit",
+    "date": "2026-09-01",
+    "author": "mattpsdtohtmlninja",
+    "source": "45e6ce2",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/45e6ce2",
+    "extraLinks": [
+      {
+        "label": "17041d5",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/17041d5"
+      },
+      {
+        "label": "564ac61",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/564ac61"
+      }
+    ],
+    "title": "Standardize trailing-slash permalinks and Vercel redirect rules",
+    "files": "_config.yml, vercel.json, _data/desktop-menu.yml, _pages/",
+    "verdict": "bug",
+    "category": "Redirects / sitemap / URLs",
+    "explanation": "Resolved mixed trailing-slash vs non-slash URLs across config, collections, menus, and redirects."
+  },
+  {
+    "id": "31114c9-team",
+    "section": "audit",
+    "date": "2026-09-01",
+    "author": "mattpsdtohtmlninja",
+    "source": "31114c9",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/31114c9",
+    "extraLinks": [
+      {
+        "label": "5240f0b",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/5240f0b"
+      }
+    ],
+    "title": "Separate attorney profiles into _team collection and add to sitemap",
+    "files": "_config.yml, _team/w-andrew-postal.md, sitemap.xml",
+    "verdict": "scope",
+    "category": "Admin panel / CMS fields / frontmatter",
+    "explanation": "Moved attorney bios from _pages/ to _team/ with /team-members/:path/ permalinks."
+  },
+  {
+    "id": "75484d6-cleanup",
+    "section": "audit",
+    "date": "2026-09-02",
+    "author": "mattpsdtohtmlninja",
+    "source": "75484d6",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/75484d6",
+    "extraLinks": [
+      {
+        "label": "3921484",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/3921484"
+      },
+      {
+        "label": "135e1a6",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/135e1a6"
+      }
+    ],
+    "title": "Remove unused starter UI library components, SCSS, JS, and images",
+    "files": "_uilibraries/, _data/ui-components/, assets/css/styles.scss, assets/images/",
+    "verdict": "bug",
+    "category": "Migration leftovers / unused code & files",
+    "explanation": "Deleted 330+ unused theme starter files, unused SCSS/JS modules, and 57 starter images."
+  },
+  {
+    "id": "634ae88-redirects",
+    "section": "audit",
+    "date": "2026-09-02",
+    "author": "mattpsdtohtmlninja",
+    "source": "634ae88",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/634ae88",
+    "title": "Configure legacy URL redirects and remove dead collection rules",
+    "files": "vercel.json, _config.yml",
+    "verdict": "bug",
+    "category": "Redirects / sitemap / URLs",
+    "explanation": "Added permanent Vercel redirects for /old-home-2/ and removed starter component config."
+  },
+  {
+    "id": "5f7c9cf-shell",
+    "section": "audit",
+    "date": "2026-09-28",
+    "author": "Arati-Ninja",
+    "source": "5f7c9cf",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/5f7c9cf",
+    "title": "Implement custom header, footer, banner, and webfont setup",
+    "files": "_includes/nav.html, _includes/footer.html, assets/css/_homepage.scss, assets/css/fonts.css",
+    "verdict": "scope",
+    "category": "CSS: layout / alignment / sizing",
+    "explanation": "Built header, footer, hero banner, WOFF/WOFF2 fonts, and removed legacy Slick assets."
+  },
+  {
+    "id": "2e46191-home",
+    "section": "audit",
+    "date": "2026-09-30",
+    "author": "Arati-Ninja",
+    "source": "2e46191",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/2e46191",
+    "extraLinks": [
+      {
+        "label": "eef7b8a",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/eef7b8a"
+      },
+      {
+        "label": "2c4d083",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/2c4d083"
+      },
+      {
+        "label": "b323380",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/b323380"
+      },
+      {
+        "label": "7bb708f",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/7bb708f"
+      }
+    ],
+    "title": "Build homepage sections, Areas We Serve, Reviews, and FAQ blocks",
+    "files": "_pageshtml/index.md, _pageshtml/areas-we-serve.md, _pageshtml/reviews.md",
+    "verdict": "scope",
+    "category": "Missing content vs. live site / design mismatch",
+    "explanation": "Built homepage marquee, about, attorney spotlight, FAQ accordion, reviews widget, and slider."
+  },
+  {
+    "id": "2f96cd4-internals",
+    "section": "audit",
+    "date": "2026-10-09",
+    "author": "Arati-Ninja",
+    "source": "2f96cd4",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/2f96cd4",
+    "extraLinks": [
+      {
+        "label": "c2047a2",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/c2047a2"
+      },
+      {
+        "label": "fe6e84d",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/fe6e84d"
+      },
+      {
+        "label": "1f2b455",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/1f2b455"
+      }
+    ],
+    "title": "Build About, Areas We Serve, Reviews, and Attorney bio page layouts",
+    "files": "_pageshtml/about.md, _pageshtml/areas-we-serve.md, _layouts/attorney-page.html",
+    "verdict": "scope",
+    "category": "Missing content vs. live site / design mismatch",
+    "explanation": "Styled internal full-width templates, attorney bio accordions, reviews grid, and favicons."
+  },
+  {
+    "id": "9a69637-blog",
+    "section": "audit",
+    "date": "2026-10-09",
+    "author": "Arati-Ninja",
+    "source": "9a69637",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/9a69637",
+    "extraLinks": [
+      {
+        "label": "cfc8a3f",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/cfc8a3f"
+      },
+      {
+        "label": "287be16",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/287be16"
+      }
+    ],
+    "title": "Implement blog filter bar, sidebar, breadcrumbs, and category layouts",
+    "files": "_includes/blog-filter-bar.html, _includes/sidebar-blog.html, _includes/breadcrumbs.html",
+    "verdict": "scope",
+    "category": "Menus / navigation / sidebar",
+    "explanation": "Added blog category select, search sidebar, marquee include, and breadcrumb separator."
+  },
+  {
+    "id": "1b938ca-responsive",
+    "section": "audit",
+    "date": "2026-10-15",
+    "author": "Arati-Ninja",
+    "source": "1b938ca",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/1b938ca",
+    "extraLinks": [
+      {
+        "label": "b30fe79",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/b30fe79"
+      },
+      {
+        "label": "eb9c220",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/eb9c220"
+      }
+    ],
+    "title": "Fix responsive layouts across homepage and internal practice pages",
+    "files": "assets/css/_homepage.scss, assets/css/_internals.scss, assets/css/_nav.scss",
+    "verdict": "bug",
+    "category": "Mobile / responsive layout",
+    "explanation": "Adjusted tablet and mobile breakpoints for hero banners, forms, sidebars, and typography."
+  },
+  {
+    "id": "2d04d27-lumpkin",
+    "section": "audit",
+    "date": "2026-10-16",
+    "author": "Arati-Ninja",
+    "source": "2d04d27",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/2d04d27",
+    "extraLinks": [
+      {
+        "label": "5b83622",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/5b83622"
+      },
+      {
+        "label": "4cef2de",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/4cef2de"
+      }
+    ],
+    "title": "Retire Robert L. Lumpkin attorney page and add Vercel redirect",
+    "files": "_team/robert-l-lumpkin.md, vercel.json",
+    "verdict": "scope",
+    "category": "Broken links / 404s / wrong link targets",
+    "explanation": "Removed _team/robert-l-lumpkin.md and redirected /team-members/robert-l-lumpkin/ to /about/."
+  },
+  {
+    "id": "986ffde-links",
+    "section": "audit",
+    "date": "2026-10-16",
+    "author": "Arati-Ninja",
+    "source": "986ffde",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/986ffde",
+    "extraLinks": [
+      {
+        "label": "f8c7127",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/f8c7127"
+      }
+    ],
+    "title": "Fix titlebar CTA link, social share URLs, and Lunr search excerpt",
+    "files": "_includes/titlebar.html, _layouts/post.html, assets/js/search.js",
+    "verdict": "bug",
+    "category": "Broken links / 404s / wrong link targets",
+    "explanation": "Fixed titlebar CTA to tel:, encoded X/Twitter share URLs, and fixed search snippet clipping."
+  },
+  {
+    "id": "2e17021-w3c",
+    "section": "audit",
+    "date": "2026-10-19",
+    "author": "Arati-Ninja",
+    "source": "2e17021",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/2e17021",
+    "extraLinks": [
+      {
+        "label": "0fc3134",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/0fc3134"
+      },
+      {
+        "label": "9280d4c",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/9280d4c"
+      }
+    ],
+    "title": "Resolve WAVE accessibility and W3C HTML validator errors",
+    "files": "_includes/footer.html, _layouts/post.html, _layouts/page.html, _pageshtml/index.md",
+    "verdict": "bug",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "Added aria-hidden/focusable on footer SVGs and cleaned duplicate markup for W3C compliance."
+  },
+  {
+    "id": "0a74b87-webp",
+    "section": "audit",
+    "date": "2026-10-19",
+    "author": "Arati-Ninja",
+    "source": "0a74b87",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/0a74b87",
+    "extraLinks": [
+      {
+        "label": "0d536f2",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/0d536f2"
+      },
+      {
+        "label": "bcfa115",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/bcfa115"
+      },
+      {
+        "label": "616badc",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/616badc"
+      },
+      {
+        "label": "e8e9e6c",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/e8e9e6c"
+      }
+    ],
+    "title": "Convert heavy JPG assets to WebP and add mobile-sized variants",
+    "files": "_includes/whowillbottom-sec.html, assets/css/_homepage.scss, assets/images/",
+    "verdict": "bug",
+    "category": "Image size / compression / quality / webp",
+    "explanation": "Added mobile WebP variants (aboutsec-bg-sm, hero-banner-sm, ab-img1-sm, titlebar.webp)."
+  },
+  {
+    "id": "e485e35-mobile-tel",
+    "section": "audit",
+    "date": "2026-10-20",
+    "author": "Arati-Ninja",
+    "source": "e485e35",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/e485e35",
+    "title": "Wire mobile call button to tel: and clean duplicate form inputs",
+    "files": "_includes/mobilenav.html, _includes/nav.html, assets/css/_form.scss",
+    "verdict": "bug",
+    "category": "Broken links / 404s / wrong link targets",
+    "explanation": "Changed mobile header call button href from '/' to tel:+1-{{ site.phone }} and tuned CSS."
+  },
+  {
+    "id": "102f995-reviews-loop",
+    "section": "audit",
+    "date": "2026-10-20",
+    "author": "Arati-Ninja",
+    "source": "102f995",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/102f995",
+    "extraLinks": [
+      {
+        "label": "2bb1ec4",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/2bb1ec4"
+      }
+    ],
+    "title": "Make practice-area testimonial slider pull dynamically from reviews.md",
+    "files": "_layouts/page.html, _pageshtml/reviews.md, admin/config.yml",
+    "verdict": "bug",
+    "category": "Admin panel / CMS fields / frontmatter",
+    "explanation": "Replaced hardcoded slides in page.html with a Liquid loop over reviews_page.reviewslist."
+  },
+  {
+    "id": "16aaf68-sidebar",
+    "section": "audit",
+    "date": "2026-10-20",
+    "author": "Arati-Ninja",
+    "source": "16aaf68",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/16aaf68",
+    "title": "Update sidebar menu items and SVG toggle icons per Trello checklist",
+    "files": "_data/sidebar-menu.yml, _includes/sidebar.html, assets/css/_nav.scss",
+    "verdict": "bug",
+    "category": "Menus / navigation / sidebar",
+    "explanation": "Added missing practice area items to sidebar-menu.yml and swapped text toggles for SVGs."
+  },
+  {
+    "id": "ee55bf0-sitemap",
+    "section": "audit",
+    "date": "2026-10-21",
+    "author": "Arati-Ninja",
+    "source": "ee55bf0",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/ee55bf0",
+    "extraLinks": [
+      {
+        "label": "6de2b15",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/6de2b15"
+      },
+      {
+        "label": "1bd4df8",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/1bd4df8"
+      }
+    ],
+    "title": "Fix sitemap.xml collection loop order and trailing-slash redirects",
+    "files": "sitemap.xml, vercel.json",
+    "verdict": "bug",
+    "category": "Redirects / sitemap / URLs",
+    "explanation": "Fixed duplicate collection order in sitemap.xml and standardized trailing slashes in vercel.json."
+  },
+  {
+    "id": "3e1eead-greviews",
+    "section": "audit",
+    "date": "2026-10-21",
+    "author": "Arati-Ninja",
+    "source": "3e1eead",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/3e1eead",
+    "title": "Add scheduled GitHub Action to sync Google review totals",
+    "files": ".github/workflows/google-reviews.yml, _data/reviews.json, _includes/google-reviews-widget.html",
+    "verdict": "scope",
+    "category": "Video / embeds / sliders / animation",
+    "explanation": "Added monthly workflow and reviews.json integration to refresh Google rating and review count."
+  },
+  {
+    "id": "7c7474f-figma",
+    "section": "audit",
+    "date": "2026-10-22",
+    "author": "Arati-Ninja",
+    "source": "7c7474f",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/7c7474f",
+    "extraLinks": [
+      {
+        "label": "e3f307e",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/e3f307e"
+      },
+      {
+        "label": "7e0a457",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/7e0a457"
+      }
+    ],
+    "title": "Align homepage and internal section spacing/typography with Figma",
+    "files": "assets/css/_homepage.scss, assets/css/_internals.scss, _includes/whowillbottom-sec.html",
+    "verdict": "bug",
+    "category": "CSS: layout / alignment / sizing",
+    "explanation": "Adjusted hero padding, Google widget rating alignment, breadcrumbs, and accordion spacing."
+  },
+  {
+    "id": "10310a4-titlebar-webp",
+    "section": "audit",
+    "date": "2026-10-22",
+    "author": "Arati-Ninja",
+    "source": "10310a4",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/10310a4",
+    "extraLinks": [
+      {
+        "label": "1b03d8d",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/1b03d8d"
+      },
+      {
+        "label": "5cfbfd3",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/5cfbfd3"
+      }
+    ],
+    "title": "Switch titlebar default image to WebP and update alt text across pages",
+    "files": "_includes/titlebar.html, _pages/, _pageshtml/, assets/images/titlebar.webp",
+    "verdict": "bug",
+    "category": "Image size / compression / quality / webp",
+    "explanation": "Converted titlebar background reference from .jpg to .webp across 16 pages and removed unused TTF."
+  },
+  {
+    "id": "6e29714-contrast",
+    "section": "audit",
+    "date": "2026-10-23",
+    "author": "Arati-Ninja",
+    "source": "6e29714",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/6e29714",
+    "title": "Darken active sidebar link background from #28b446 to #08652D",
+    "files": "assets/css/_nav.scss, assets/js/sidenav.js",
+    "verdict": "bug",
+    "category": "CSS: colors / backgrounds / contrast",
+    "explanation": "Fixed low-contrast active link highlight in _nav.scss and sidenav.js to meet contrast checks."
+  },
+  {
+    "id": "f910387-browserstack",
+    "section": "audit",
+    "date": "2026-10-23",
+    "author": "Arati-Ninja",
+    "source": "f910387",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/f910387",
+    "extraLinks": [
+      {
+        "label": "bff0c99",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/bff0c99"
+      },
+      {
+        "label": "e3b3723",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/e3b3723"
+      }
+    ],
+    "title": "Fix hero animation selector and cross-browser BrowserStack CSS issues",
+    "files": "assets/css/_global.scss, assets/css/_footer.scss, assets/js/gsap-animations.js",
+    "verdict": "bug",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "Fixed .hero-sect to .hero-banner, constrained footer logo max-width, and tuned mobile spacing."
+  },
+  {
+    "id": "2f616f6-areas-links",
+    "section": "audit",
+    "date": "2026-10-26",
+    "author": "Arati-Ninja",
+    "source": "2f616f6",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/2f616f6",
+    "title": "Point Areas We Serve cards to /contact-us/ instead of homepage",
+    "files": "_pageshtml/areas-we-serve.md, _pageshtml/index.md, _layouts/homepage.html",
+    "verdict": "bug",
+    "category": "Broken links / 404s / wrong link targets",
+    "explanation": "Updated all 5 county cards from '/' to '/contact-us/' and preloaded mobile hero portrait."
+  },
+  {
+    "id": "d3abb92-css-prune",
+    "section": "audit",
+    "date": "2026-10-27",
+    "author": "Arati-Ninja",
+    "source": "d3abb92",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/d3abb92",
+    "extraLinks": [
+      {
+        "label": "c8d40fe",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/c8d40fe"
+      }
+    ],
+    "title": "Prune unused social navigation rules and clean CSS formatting",
+    "files": "assets/css/_nav.scss, assets/css/_form.scss, assets/css/_global.scss",
+    "verdict": "bug",
+    "category": "Migration leftovers / unused code & files",
+    "explanation": "Removed dead top-bar .socials CSS rules and formatted _nav.scss, _form.scss, and _global.scss."
+  },
+  {
+    "id": "ef09f55-initial",
+    "section": "audit",
+    "date": "2026-10-26",
+    "author": "KhumboMunsaka",
+    "source": "ef09f55",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/ef09f55",
+    "title": "Centralize phone display variable, fix form redirect, and add HTML sitemap",
+    "files": "_config.yml, _includes/form.html, _includes/footer.html, _misc/site-map.md",
+    "verdict": "bug",
+    "category": "Redirects / sitemap / URLs",
+    "explanation": "Added site.phone_display, switched Formspree _next to /thank-you/, and added /site-map/."
+  },
+  {
+    "id": "eb55bfd-404-webp",
+    "section": "audit",
+    "date": "2026-10-27",
+    "author": "KhumboMunsaka",
+    "source": "eb55bfd",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/eb55bfd",
+    "title": "Replace 404 JPG with WebP and constrain 404 image layout",
+    "files": "_misc/404.md, assets/css/_internals.scss, assets/images/fuel-404.webp",
+    "verdict": "bug",
+    "category": "Image size / compression / quality / webp",
+    "explanation": "Swapped fuel-404.jpg for fuel-404.webp and added responsive max-width/auto-height styles."
+  },
+  {
+    "id": "7c39f28-cms",
+    "section": "audit",
+    "date": "2026-10-28",
+    "author": "KhumboMunsaka",
+    "source": "7c39f28",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/7c39f28",
+    "extraLinks": [
+      {
+        "label": "e50834d",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/e50834d"
+      },
+      {
+        "label": "1472011",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/1472011"
+      },
+      {
+        "label": "8d75192",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/8d75192"
+      },
+      {
+        "label": "5388576",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/5388576"
+      }
+    ],
+    "title": "Expose all 10 blog categories and required SEO fields in Decap CMS",
+    "files": "admin/config.yml",
+    "verdict": "bug",
+    "category": "Admin panel / CMS fields / frontmatter",
+    "explanation": "Added missing blog categories, enforced About SEO fields, and added Image Alt fields."
+  },
+  {
+    "id": "1b26060-favicons",
+    "section": "audit",
+    "date": "2026-10-28",
+    "author": "KhumboMunsaka",
+    "source": "1b26060",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/1b26060",
+    "extraLinks": [
+      {
+        "label": "ca88e2d",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/ca88e2d"
+      }
+    ],
+    "title": "Fix favicon paths, social-share.png meta tag, and manifest icons",
+    "files": "_includes/header-meta-include.html, manifest.json, _includes/blog-schema.html, README.md",
+    "verdict": "bug",
+    "category": "Image size / compression / quality / webp",
+    "explanation": "Pointed og:image/twitter:image and schema to social-share.png and synced favicon paths."
+  },
+  {
+    "id": "a5ce2c2-uppercase",
+    "section": "audit",
+    "date": "2026-10-29",
+    "author": "KhumboMunsaka",
+    "source": "a5ce2c2",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/a5ce2c2",
+    "title": "Replace hardcoded uppercase text with .text-uppercase utility class",
+    "files": "assets/css/_global.scss, _includes/form.html, _pageshtml/about.md, _pageshtml/contact-us.md",
+    "verdict": "bug",
+    "category": "CSS: fonts / text size / line height",
+    "explanation": "Added .text-uppercase in _global.scss so uppercase styling is CSS-controlled."
+  },
+  {
+    "id": "040a4a6-search",
+    "section": "audit",
+    "date": "2026-10-29",
+    "author": "KhumboMunsaka",
+    "source": "040a4a6",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/040a4a6",
+    "title": "Upgrade Lunr search to support quoted exact-phrase matching",
+    "files": "assets/js/search.js",
+    "verdict": "bug",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "Ranked full-phrase matches first and handled quoted/punctuation queries without search errors."
+  },
+  {
+    "id": "a666487-alt",
+    "section": "audit",
+    "date": "2026-10-29",
+    "author": "KhumboMunsaka",
+    "source": "a666487",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/a666487",
+    "extraLinks": [
+      {
+        "label": "9ea0573",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/9ea0573"
+      },
+      {
+        "label": "9f0ff7c",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/9f0ff7c"
+      },
+      {
+        "label": "caeec37",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/caeec37"
+      }
+    ],
+    "title": "Link Personal Injury contact CTA and refine alt attributes",
+    "files": "_pages/personal-injury.md, _team/w-andrew-postal.md, _includes/, _pages/",
+    "verdict": "bug",
+    "category": "Broken links / 404s / wrong link targets",
+    "explanation": "Linked 'filling out our contact form' to /contact-us/ and updated alt text across 26 files."
+  },
+  {
+    "id": "5259d79-cta",
+    "section": "audit",
+    "date": "2026-10-29",
+    "author": "KhumboMunsaka",
+    "source": "5259d79",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/5259d79",
+    "title": "Add custom Decap CMS CTA shortcode component and inline includes",
+    "files": "admin/cms-cta-component.js, admin/index.html, _includes/practiceareabox.html",
+    "verdict": "scope",
+    "category": "Admin panel / CMS fields / frontmatter",
+    "explanation": "Built cms-cta-component.js and parameterized practiceareabox.html for inline Markdown CTAs."
+  },
+  {
+    "id": "aaa22d4-css-ls",
+    "section": "audit",
+    "date": "2026-10-29",
+    "author": "KhumboMunsaka",
+    "source": "aaa22d4",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/aaa22d4",
+    "extraLinks": [
+      {
+        "label": "9755544",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/9755544"
+      }
+    ],
+    "title": "Fix invalid CSS percentage letter-spacing and center practice grid",
+    "files": "assets/css/_internals.scss, assets/css/_homepage.scss, _pageshtml/index.md",
+    "verdict": "bug",
+    "category": "CSS: layout / alignment / sizing",
+    "explanation": "Fixed invalid letter-spacing: -4% to -4px, centered practice grid, and set nowrap on heading."
+  },
+  {
+    "id": "3b86e4b-gsap-cache",
+    "section": "audit",
+    "date": "2026-10-30",
+    "author": "KhumboMunsaka",
+    "source": "3b86e4b",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/3b86e4b",
+    "extraLinks": [
+      {
+        "label": "aaf69e0",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/aaf69e0"
+      }
+    ],
+    "title": "Prevent pre-paint hero flash and configure static asset caching",
+    "files": "_includes/header-meta-include.html, assets/js/gsap-animations.js, vercel.json",
+    "verdict": "bug",
+    "category": "Video / embeds / sliders / animation",
+    "explanation": "Added pre-paint .hero-anim guard, staggered hero reveal, and Cache-Control headers."
+  },
+  {
+    "id": "469e7bc-ff-cards",
+    "section": "audit",
+    "date": "2026-10-30",
+    "author": "KhumboMunsaka",
+    "source": "469e7bc",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/469e7bc",
+    "extraLinks": [
+      {
+        "label": "f2de928",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/f2de928"
+      },
+      {
+        "label": "1472011",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/1472011"
+      }
+    ],
+    "title": "Fix Firefox horizontal overflow, mobile nav layout, and full-card clicks",
+    "files": "assets/css/_global.scss, assets/css/_nav.scss, assets/css/_internals.scss, assets/css/_homepage.scss",
+    "verdict": "bug",
+    "category": "Mobile / responsive layout",
+    "explanation": "Clipped html overflow-x, fixed mobile header flex layout, and added stretched ::after links."
+  },
+  {
+    "id": "b5b05a2-modal",
+    "section": "audit",
+    "date": "2026-11-02",
+    "author": "KhumboMunsaka",
+    "source": "b5b05a2",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/b5b05a2",
+    "extraLinks": [
+      {
+        "label": "ca88e2d",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/ca88e2d"
+      }
+    ],
+    "title": "Reposition testimonial slider arrows and add Read More review modal",
+    "files": "_layouts/page.html, _includes/review-modal.html, assets/css/_internals.scss, assets/js/mobilescripts.js",
+    "verdict": "bug",
+    "category": "Video / embeds / sliders / animation",
+    "explanation": "Moved arrows below cards so viewports don't clip them and added 7-line clamp with modal."
+  },
+  {
+    "id": "68f8ca3-marquee",
+    "section": "audit",
+    "date": "2026-11-02",
+    "author": "KhumboMunsaka",
+    "source": "68f8ca3",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/68f8ca3",
+    "extraLinks": [
+      {
+        "label": "ed9c0c3",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/ed9c0c3"
+      },
+      {
+        "label": "5b129e3",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/5b129e3"
+      },
+      {
+        "label": "e6a13b6",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/e6a13b6"
+      }
+    ],
+    "title": "Slow marquee speed, fix CTA wrap, and adjust Contact mobile hero",
+    "files": "assets/css/_homepage.scss, assets/css/_internals.scss, _pageshtml/contact-us.md",
+    "verdict": "bug",
+    "category": "Mobile / responsive layout",
+    "explanation": "Slowed marquee duration (75s/110s), stacked CTA wrap below 768px, and tuned Contact hero."
+  },
+  {
+    "id": "e45324f-hide-drafts",
+    "section": "audit",
+    "date": "2026-11-06",
+    "author": "AshJanus",
+    "source": "e45324f",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/e45324f",
+    "title": "Move 4 incomplete practice-area pages to _drafts and hide from nav",
+    "files": "_drafts/, _data/desktop-menu.yml, _data/mobile-menu.yml, _data/sidebar-menu.yml",
+    "verdict": "scope",
+    "category": "Menus / navigation / sidebar",
+    "explanation": "Moved 4 empty practice-area pages to _drafts/ and commented out menu links until copy arrived."
+  },
+  {
+    "id": "bf5bab2-head",
+    "section": "audit",
+    "date": "2026-11-08",
+    "author": "KhumboMunsaka",
+    "source": "bf5bab2",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/bf5bab2",
+    "extraLinks": [
+      {
+        "label": "e5bcb04",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/e5bcb04"
+      },
+      {
+        "label": "0746d39",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/0746d39"
+      },
+      {
+        "label": "6af754a",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/6af754a"
+      },
+      {
+        "label": "ab94485",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/ab94485"
+      },
+      {
+        "label": "a341132",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/a341132"
+      }
+    ],
+    "title": "Fix attorney portrait head clipping, accordion resize glitch, and face overlap",
+    "files": "assets/css/_homepage.scss, _pageshtml/index.md",
+    "verdict": "bug",
+    "category": "CSS: layout / alignment / sizing",
+    "explanation": "Set relative/auto portrait sizing, fixed FAQ bg height (1100px), and lowered gradient to 9%."
+  },
+  {
+    "id": "d4cb8a4-hover",
+    "section": "audit",
+    "date": "2026-11-08",
+    "author": "KhumboMunsaka",
+    "source": "d4cb8a4",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/d4cb8a4",
+    "extraLinks": [
+      {
+        "label": "2c18401",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/2c18401"
+      }
+    ],
+    "title": "Update form submit button styling and fix sticky card hover on touch",
+    "files": "_includes/form.html, assets/css/_homepage.scss",
+    "verdict": "bug",
+    "category": "CSS: colors / backgrounds / contrast",
+    "explanation": "Removed .btn--primary override on submit button and gated card hover behind @media (hover: hover)."
+  },
+  {
+    "id": "373c8d7-loc-revert",
+    "section": "audit",
+    "date": "2026-11-08",
+    "author": "KhumboMunsaka",
+    "source": "373c8d7",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/373c8d7",
+    "extraLinks": [
+      {
+        "label": "b3ac633",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/b3ac633"
+      }
+    ],
+    "title": "Revert mobile sticky-bar Locations sheet until multi-office GMB exists",
+    "files": "_includes/footer.html, assets/css/_nav.scss, assets/js/mobilescripts.js",
+    "verdict": "scope",
+    "category": "Footer / privacy / disclaimer / accessibility page",
+    "explanation": "Reverted mobile sticky-bar locations modal back to a direct map link."
+  },
+  {
+    "id": "8d75192-sitemap-excl",
+    "section": "audit",
+    "date": "2026-11-09",
+    "author": "KhumboMunsaka",
+    "source": "8d75192",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/8d75192",
+    "extraLinks": [
+      {
+        "label": "6e6e32e",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/6e6e32e"
+      }
+    ],
+    "title": "Exclude utility pages from XML sitemap and filter future blog posts",
+    "files": "_misc/disclaimer.md, _misc/privacy-policy.md, _misc/thank-you.md, _includes/blog-filter-bar.html",
+    "verdict": "scope",
+    "category": "Redirects / sitemap / URLs",
+    "explanation": "Set sitemap: false on legal/thank-you pages and applied remove_future to blog lists."
+  },
+  {
+    "id": "32592a1-compress",
+    "section": "audit",
+    "date": "2026-11-09",
+    "author": "KhumboMunsaka",
+    "source": "32592a1",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/32592a1",
+    "title": "Compress homepage WebP backgrounds and remove dead 'read more' spans",
+    "files": "_pageshtml/index.md, assets/images/hero-banner.webp, assets/images/faq-bg.webp",
+    "verdict": "bug",
+    "category": "Image size / compression / quality / webp",
+    "explanation": "Reduced hero, FAQ, and bottom WebPs by ~30% and removed dead spans on unlinked cards."
+  },
+  {
+    "id": "fb84f36-gplugin",
+    "section": "audit",
+    "date": "2026-11-09",
+    "author": "AshJanus",
+    "source": "fb84f36",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/fb84f36",
+    "extraLinks": [
+      {
+        "label": "2840f7f",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/2840f7f"
+      },
+      {
+        "label": "6090180",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/6090180"
+      },
+      {
+        "label": "3564127",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/3564127"
+      },
+      {
+        "label": "fbbffd1",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/fbbffd1"
+      }
+    ],
+    "title": "Rewrite Google Reviews plugin, fix accordion multi-open & widget CSS",
+    "files": "_plugins/google-reviews.rb, .github/workflows/google-reviews.yml, _includes/global-scripts.html",
+    "verdict": "bug",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "Added multi-location rating weighting, workflow_dispatch, star width calc, and accordion toggle fix."
+  },
+  {
+    "id": "6a35404-getintouch",
+    "section": "audit",
+    "date": "2026-11-09",
+    "author": "AshJanus",
+    "source": "6a35404",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/6a35404",
+    "title": "Route homepage 'Get In Touch' button to /contact-us/",
+    "files": "_pageshtml/index.md",
+    "verdict": "bug",
+    "category": "Broken links / 404s / wrong link targets",
+    "explanation": "Updated homepage 'Get In Touch' CTA href from tel:+1-{{ site.phone }} to /contact-us/."
+  },
+  {
+    "id": "82f5e52-nav-lisa",
+    "section": "audit",
+    "date": "2026-11-12",
+    "author": "AshJanus",
+    "source": "82f5e52",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/82f5e52",
+    "extraLinks": [
+      {
+        "label": "fd3d43c",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/fd3d43c"
+      }
+    ],
+    "title": "Restructure top nav into Personal Injury & Criminal Defense dropdowns",
+    "files": "_data/desktop-menu.yml, _data/mobile-menu.yml, _data/sidebar-menu.yml, assets/css/_nav.scss",
+    "verdict": "scope",
+    "category": "Menus / navigation / sidebar",
+    "explanation": "Split single Practice Areas dropdown into two top-level menus per Lisa's request."
+  },
+  {
+    "id": "c948859-cms-lock",
+    "section": "audit",
+    "date": "2026-11-23",
+    "author": "AshJanus",
+    "source": "c948859",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/c948859",
+    "title": "Lock page layout widget and set default titlebar image in Decap CMS",
+    "files": "admin/config.yml, _pages/personal-injury.md",
+    "verdict": "scope",
+    "category": "Admin panel / CMS fields / frontmatter",
+    "explanation": "Set _pages layout widget back to hidden 'page' and added default titlebar.webp/alt values."
+  },
+  {
+    "id": "bdbeea2-new-pa",
+    "section": "audit",
+    "date": "2026-11-23",
+    "author": "AshJanus",
+    "source": "bdbeea2",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/bdbeea2",
+    "extraLinks": [
+      {
+        "label": "f411db1",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/f411db1"
+      },
+      {
+        "label": "d79640a",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/d79640a"
+      }
+    ],
+    "title": "Add 10 new Georgetown practice-area pages and update all nav menus",
+    "files": "_data/desktop-menu.yml, _data/mobile-menu.yml, _data/sidebar-menu.yml, _pages/",
+    "verdict": "scope",
+    "category": "Menus / navigation / sidebar",
+    "explanation": "Created 10 new practice pages, wired all 15 sublinks into menus, and updated homepage cards."
+  },
+  {
+    "id": "6f57fb5-titlebar",
+    "section": "audit",
+    "date": "2026-11-23",
+    "author": "AshJanus",
+    "source": "6f57fb5",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/6f57fb5",
+    "extraLinks": [
+      {
+        "label": "840194c",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/840194c"
+      },
+      {
+        "label": "a47aec9",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/a47aec9"
+      }
+    ],
+    "title": "Improve titlebar text contrast, sizing, and move intro copy to body",
+    "files": "assets/css/_global.scss, assets/css/_internals.scss, _pages/, admin/config.yml",
+    "verdict": "bug",
+    "category": "CSS: colors / backgrounds / contrast",
+    "explanation": "Set white breadcrumb text with shadow, 530px min-height, 405px portrait, and moved intro to body."
+  },
+  {
+    "id": "8012e59-links",
+    "section": "audit",
+    "date": "2026-11-24",
+    "author": "AshJanus",
+    "source": "8012e59",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/8012e59",
+    "extraLinks": [
+      {
+        "label": "54f4f2b",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/54f4f2b"
+      }
+    ],
+    "title": "Fix double-bracketed Markdown link and add tel: links on practice pages",
+    "files": "_pages/traffic-ticket-lawyer-in-georgetown.md, _pages/car-accidents.md",
+    "verdict": "bug",
+    "category": "Broken links / 404s / wrong link targets",
+    "explanation": "Fixed nested [[reach out online]...] syntax and converted plain phone text to tel: links."
+  },
+  {
+    "id": "d3fe008-logo",
+    "section": "audit",
+    "date": "2026-11-30",
+    "author": "AshJanus",
+    "source": "d3fe008",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/d3fe008",
+    "extraLinks": [
+      {
+        "label": "e0d33ae",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/e0d33ae"
+      }
+    ],
+    "title": "Consolidate logo.webp, compress social-share.png, and update logo",
+    "files": "_includes/footer.html, assets/images/logo.webp, assets/images/social-share.png",
+    "verdict": "bug",
+    "category": "Image size / compression / quality / webp",
+    "explanation": "Removed duplicate footer-logo.webp, shrank social-share.png (758K to 50K), and updated logo.webp."
+  },
+  {
+    "id": "a2060c5-reviews-bot",
+    "section": "audit",
+    "date": "2026-12-01",
+    "author": "github-actions[bot]",
+    "source": "a2060c5",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/a2060c5",
+    "extraLinks": [
+      {
+        "label": "1003d1f",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/1003d1f"
+      }
+    ],
+    "title": "Scheduled Google review count sync (4.9 stars, 102 reviews)",
+    "files": "_data/reviews.json",
+    "verdict": "scope",
+    "category": "Video / embeds / sliders / animation",
+    "explanation": "Scheduled workflow updated _data/reviews.json from 5.0/100 to 4.9/101 and 4.9/102."
+  },
+  {
+    "id": "f46ffba-copy",
+    "section": "content",
+    "date": "2026-10-06",
+    "author": "Arati-Ninja",
+    "source": "f46ffba",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/f46ffba",
+    "extraLinks": [
+      {
+        "label": "3ea81df",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/3ea81df"
+      },
+      {
+        "label": "e1935e1",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/e1935e1"
+      }
+    ],
+    "title": "Populate legal pages, practice area intros, and initial firm copy",
+    "files": "_misc/privacy-policy.md, _misc/disclaimer.md, _team/w-andrew-postal.md, _pageshtml/about.md",
+    "verdict": "scope",
+    "explanation": "Added Georgetown practice-area intros, legal page copy, and attorney bio accordions."
+  },
+  {
+    "id": "bfb750b-typos",
+    "section": "content",
+    "date": "2026-10-23",
+    "author": "Arati-Ninja",
+    "source": "bfb750b",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/bfb750b",
+    "extraLinks": [
+      {
+        "label": "43654ce",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/43654ce"
+      },
+      {
+        "label": "10310a4",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/10310a4"
+      }
+    ],
+    "title": "Fix spelling, punctuation, and BAC zero-vs-O typo across pages",
+    "files": "_pages/criminal-defense.md, _blogposts/what-is-the-legal-bac-limit-in-south-carolina.md",
+    "verdict": "bug",
+    "explanation": "Fixed 'prision' typo, 'O.08%' to '0.08%', 'Driver's License' apostrophe, and marquee casing."
+  },
+  {
+    "id": "c258a2f-address",
+    "section": "content",
+    "date": "2026-10-27",
+    "author": "KhumboMunsaka",
+    "source": "c258a2f",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/c258a2f",
+    "extraLinks": [
+      {
+        "label": "eb55bfd",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/eb55bfd"
+      }
+    ],
+    "title": "Standardize 1108 Duke St address, spelling, and CTA capitalization",
+    "files": "_includes/footer.html, _pageshtml/contact-us.md, _pageshtml/index.md, _pageshtml/reviews.md",
+    "verdict": "bug",
+    "explanation": "Aligned '1108 Duke Street' to '1108 Duke St', updated CTA text, and proofread homepage/reviews."
+  },
+  {
+    "id": "cedd24d-brand",
+    "section": "content",
+    "date": "2026-10-28",
+    "author": "KhumboMunsaka",
+    "source": "cedd24d",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/cedd24d",
+    "extraLinks": [
+      {
+        "label": "166a461",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/166a461"
+      },
+      {
+        "label": "b9b0c19",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/b9b0c19"
+      },
+      {
+        "label": "c4d5ac1",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/c4d5ac1"
+      }
+    ],
+    "title": "Firm name consistency pass: Postal Law Firm, P.C. (with revert & restore)",
+    "files": "_config.yml, _pages/, _pageshtml/, _blogposts/, _misc/, manifest.json",
+    "verdict": "scope",
+    "explanation": "Updated brand mentions across 28 files to Postal Law Firm, P.C., reverted Nov 4, restored Nov 9."
+  },
+  {
+    "id": "3afa665-reviews",
+    "section": "content",
+    "date": "2026-10-29",
+    "author": "KhumboMunsaka",
+    "source": "3afa665",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/3afa665",
+    "extraLinks": [
+      {
+        "label": "98b563c",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/98b563c"
+      },
+      {
+        "label": "209e936",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/209e936"
+      }
+    ],
+    "title": "Expand client testimonials and refine review wording",
+    "files": "_pageshtml/reviews.md, _pageshtml/index.md",
+    "verdict": "scope",
+    "explanation": "Added new client testimonials including A. N., cleaned quotes, and trimmed homepage cards."
+  },
+  {
+    "id": "4fce917-reviews-attr",
+    "section": "content",
+    "date": "2026-11-08",
+    "author": "AshJanus",
+    "source": "4fce917",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/4fce917",
+    "extraLinks": [
+      {
+        "label": "3381693",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/3381693"
+      },
+      {
+        "label": "ff74ec9",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/ff74ec9"
+      }
+    ],
+    "title": "Update firm attribution in reviews to 'Postal Law (formerly Lumpkin & Postal)'",
+    "files": "_pageshtml/reviews.md, _pageshtml/index.md, _includes/header-meta-include.html",
+    "verdict": "scope",
+    "explanation": "Updated review firm attribution, removed R. M. review, and fixed YAML line in 3381693."
+  },
+  {
+    "id": "2840f7f-bio",
+    "section": "content",
+    "date": "2026-11-09",
+    "author": "AshJanus",
+    "source": "2840f7f",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/2840f7f",
+    "title": "Update attorney practice areas list and education formatting",
+    "files": "_team/w-andrew-postal.md",
+    "verdict": "scope",
+    "explanation": "Reformatted W. Andrew Postal's education bullets and added Personal injury to Practice Areas."
+  },
+  {
+    "id": "30a24db-laura-seo",
+    "section": "content",
+    "date": "2026-11-13",
+    "author": "LauraFuelWebMarketing",
+    "source": "30a24db",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/30a24db",
+    "extraLinks": [
+      {
+        "label": "76c4bdf",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/76c4bdf"
+      },
+      {
+        "label": "4d2a891",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/4d2a891"
+      },
+      {
+        "label": "807892b",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/807892b"
+      }
+    ],
+    "title": "Deliver full SEO title tags, meta descriptions & copy across core pages (20 commits)",
+    "files": "_pageshtml/, _pages/, _misc/, _team/w-andrew-postal.md, _blogposts/",
+    "verdict": "scope",
+    "explanation": "Updated SEO metadata, H1s, and body copy across 7 practice areas, unique layouts, legal, and blog."
+  },
+  {
+    "id": "623b474-privacy",
+    "section": "content",
+    "date": "2026-11-16",
+    "author": "AshJanus",
+    "source": "623b474",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/623b474",
+    "extraLinks": [
+      {
+        "label": "4a7b492",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/4a7b492"
+      },
+      {
+        "label": "2d1bfd1",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/2d1bfd1"
+      }
+    ],
+    "title": "Refine singular 'Attorney' copy and restore detailed Privacy Policy",
+    "files": "_pageshtml/about.md, _pages/personal-injury.md, _misc/privacy-policy.md",
+    "verdict": "scope",
+    "explanation": "Switched 'Attorneys' to singular 'Attorney' on About/PI and restored full Privacy Policy sections."
+  },
+  {
+    "id": "f411db1-ashley-pages",
+    "section": "content",
+    "date": "2026-11-24",
+    "author": "Ashley",
+    "source": "f411db1",
+    "url": "https://github.com/Fuelweb/postal-law-firm/commit/f411db1",
+    "extraLinks": [
+      {
+        "label": "d79640a",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/d79640a"
+      },
+      {
+        "label": "72bc96d",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/72bc96d"
+      },
+      {
+        "label": "e3a9864",
+        "url": "https://github.com/Fuelweb/postal-law-firm/commit/e3a9864"
+      }
+    ],
+    "title": "Publish & refine copy and SC statute links across 16 practice-area pages (25 commits)",
+    "files": "_pages/dental-malpractice-lawyer-in-georgetown.md, _pages/traffic-ticket-lawyer-in-georgetown.md, _pages/",
+    "verdict": "scope",
+    "explanation": "Published dental-malpractice & traffic-ticket pages, added S.C. Code links, and fixed formatting."
+  }
+];
+
+    const totalCount = AUDIT_ITEMS.length;
+    const bugCount = AUDIT_ITEMS.filter(i => i.verdict === 'bug').length;
+    const scopeCount = AUDIT_ITEMS.filter(i => i.verdict === 'scope').length;
+    const regCount = AUDIT_ITEMS.filter(i => i.verdict === 'regression').length;
+
+    const auditTabItems = AUDIT_ITEMS.filter(i => i.section === 'audit');
+    const contentTabItems = AUDIT_ITEMS.filter(i => i.section === 'content');
+
+    document.getElementById('kpiTotal').textContent = totalCount;
+    document.getElementById('kpiBugs').textContent = bugCount;
+    document.getElementById('kpiScope').textContent = scopeCount;
+    document.getElementById('kpiReg').textContent = regCount;
+
+    document.getElementById('tabCntAudit').textContent = auditTabItems.length;
+    document.getElementById('tabCntContent').textContent = contentTabItems.length;
+
+    let activeTab = 'audit';
+    let activeVerdict = 'all';
+    let activeCategory = 'all';
+
+    const filterBar = document.getElementById('filterBar');
+    const categorySel = document.getElementById('categoryFilter');
+    const authorSel = document.getElementById('authorFilter');
+    const searchInput = document.getElementById('searchInput');
+    const auditList = document.getElementById('auditList');
+    const showingCount = document.getElementById('showingCount');
+    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+
+    function esc(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function populateAuditFilters() {
+      document.getElementById('cntAll').textContent = auditTabItems.length;
+      document.getElementById('cntBug').textContent = auditTabItems.filter(i => i.verdict === 'bug').length;
+      document.getElementById('cntScope').textContent = auditTabItems.filter(i => i.verdict === 'scope').length;
+      document.getElementById('cntReg').textContent = auditTabItems.filter(i => i.verdict === 'regression').length;
+      document.getElementById('cntDisclosed').textContent = auditTabItems.filter(i => i.disclosed).length;
+
+      const catMap = new Map();
+      auditTabItems.forEach(i => {
+        if (i.category) catMap.set(i.category, (catMap.get(i.category) || 0) + 1);
+      });
+      categorySel.innerHTML = '<option value="all">All categories</option>';
+      [...catMap.keys()].sort().forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = `${cat} (${catMap.get(cat)})`;
+        categorySel.appendChild(opt);
+      });
+      categorySel.value = activeCategory;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'));
+      filterBar.classList.toggle('hidden', tab === 'content');
+      if (tab === 'audit') populateAuditFilters();
+      renderList();
+    }
+
+    function setVerdict(v) {
+      activeVerdict = v;
+      document.querySelectorAll('.filter-chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.verdict === v ? 'true' : 'false'));
+    }
+
+    function verdictTag(v) {
+      if (v === 'bug') return '<span class="tag tag-bug">Actual Bug</span>';
+      if (v === 'scope') return '<span class="tag tag-scope">Design / Scope</span>';
+      return '<span class="tag tag-reg">Regression</span>';
+    }
+
+    function renderList() {
+      const tabItems = AUDIT_ITEMS.filter(i => i.section === activeTab);
+      let filtered = tabItems;
+
+      if (activeTab === 'audit') {
+        const authorVal = authorSel.value;
+        const q = searchInput.value.trim().toLowerCase();
+        filtered = tabItems.filter(item => {
+          if (activeVerdict === 'disclosed' && !item.disclosed) return false;
+          else if (activeVerdict !== 'all' && activeVerdict !== 'disclosed' && item.verdict !== activeVerdict) return false;
+          if (activeCategory !== 'all' && item.category !== activeCategory) return false;
+          if (authorVal !== 'all' && item.author !== authorVal) return false;
+          if (q) {
+            const hay = `${item.title} ${item.files} ${item.explanation} ${item.source} ${item.category || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        const hasFilter = activeVerdict !== 'all' || activeCategory !== 'all' || authorVal !== 'all' || q !== '';
+        resetFiltersBtn.classList.toggle('hidden', !hasFilter);
+      } else {
+        resetFiltersBtn.classList.add('hidden');
+      }
+
+      showingCount.textContent = `Showing ${filtered.length} of ${tabItems.length} items`;
+
+      if (filtered.length === 0) {
+        auditList.innerHTML = `<div class="py-10 text-center text-sm text-[var(--muted)]">No matching items.</div>`;
+        return;
+      }
+
+      auditList.innerHTML = filtered.map(item => `
+        <article class="item-row flex flex-col gap-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${verdictTag(item.verdict)}
+              ${item.disclosed ? '<span class="tag tag-info">Pre-Disclosed</span>' : ''}
+              ${item.section === 'audit' && item.category ? `<span class="tag tag-muted">${esc(item.category)}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-2 text-xs font-medium text-[var(--muted)] tabular">
+              <span>${esc(item.author)}</span>
+              <span>·</span>
+              <span>${esc(item.date)}</span>
+              <a class="font-bold underline" style="color: var(--accent-dark);" href="${esc(item.url)}" target="_blank" rel="noopener">${esc(item.source)} ↗</a>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mt-0.5">
+            <h3 class="text-[15px] font-bold m-0">${esc(item.title)}</h3>
+            <p class="text-[13.5px] text-[var(--muted)] m-0">${esc(item.explanation)}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)] pt-0.5">
+            <code>${esc(item.files)}</code>
+            ${item.extraLinks && item.extraLinks.length ? item.extraLinks.map(l => `<a class="underline hover:text-[var(--fg)]" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join(' ') : ''}
+          </div>
+        </article>
+      `).join('');
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('[data-jump]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [tab, verdict] = btn.dataset.jump.split(':');
+        activeCategory = 'all';
+        setVerdict(verdict);
+        switchTab(tab);
+        filterBar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    document.querySelectorAll('.filter-chips button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setVerdict(btn.dataset.verdict);
+        renderList();
+      });
+    });
+
+    categorySel.addEventListener('change', () => {
+      activeCategory = categorySel.value;
+      renderList();
+    });
+
+    authorSel.addEventListener('change', renderList);
+    searchInput.addEventListener('input', renderList);
+
+    resetFiltersBtn.addEventListener('click', () => {
+      activeCategory = 'all';
+      categorySel.value = 'all';
+      authorSel.value = 'all';
+      searchInput.value = '';
+      setVerdict('all');
+      renderList();
+    });
+
+    switchTab('audit');
+  </script>
+</body>
+</html>
