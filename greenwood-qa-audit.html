@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="en" data-standalone="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Greenwood — QA &amp; Commit Audit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html[data-standalone="light"] {
+      --bg: #ffffff;
+      --bg-subtle: #f7f8fa;
+      --surface: #ffffff;
+      --surface-2: #f1f3f6;
+      --fg: #111827;
+      --muted: #4b5563;
+      --border: #d9dee7;
+      --border-strong: #bfc7d4;
+      --accent: #f38020;
+      --accent-soft: #fff3e8;
+      --accent-dark: #c95800;
+      --success: #047857;
+      --warning: #b45309;
+      --error: #dc2626;
+      --info: #1d4ed8;
+      color-scheme: light;
+    }
+    html[data-standalone="dark"] {
+      --bg: #0c0e12;
+      --bg-subtle: #12161d;
+      --surface: #151a22;
+      --surface-2: #1e2430;
+      --fg: #f8fafc;
+      --muted: #cbd5e1;
+      --border: #2a3241;
+      --border-strong: #3b465b;
+      --accent: #f6821f;
+      --accent-soft: rgba(246, 130, 31, 0.14);
+      --accent-dark: #fb923c;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --info: #60a5fa;
+      color-scheme: dark;
+    }
+
+    /* Sharp architectural geometry — zero rounded corners */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Montserrat", system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .cf-topbar {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .cf-hero {
+      background:
+        linear-gradient(90deg, rgba(243, 128, 32, 0.07) 0%, transparent 45%),
+        repeating-linear-gradient(90deg, transparent, transparent 79px, color-mix(in srgb, var(--border) 35%, transparent) 80px),
+        var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      background: var(--surface);
+    }
+    @media (min-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .kpi-cell {
+      text-align: left;
+      width: 100%;
+      padding: 18px 20px;
+      background: var(--surface);
+      border: 0;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-top: 3px solid transparent;
+      cursor: pointer;
+      color: inherit;
+      font: inherit;
+      transition: background 0.14s ease, border-top-color 0.14s ease;
+    }
+    .kpi-cell:hover {
+      background: var(--bg-subtle);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .tag-bug {
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+      background: color-mix(in srgb, var(--warning) 10%, transparent);
+    }
+    .tag-scope {
+      color: var(--success);
+      border-color: color-mix(in srgb, var(--success) 45%, transparent);
+      background: color-mix(in srgb, var(--success) 10%, transparent);
+    }
+    .tag-reg {
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 50%, transparent);
+      background: color-mix(in srgb, var(--error) 10%, transparent);
+    }
+    .tag-info {
+      color: var(--info);
+      border-color: color-mix(in srgb, var(--info) 45%, transparent);
+      background: color-mix(in srgb, var(--info) 10%, transparent);
+    }
+    .tag-muted {
+      color: var(--muted);
+      border-color: var(--border);
+      background: var(--surface-2);
+      text-transform: none;
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 12px 2px;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -1px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: color 0.14s ease, border-color 0.14s ease;
+    }
+    .tab-btn .tab-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--fg);
+      border-bottom-color: var(--accent);
+    }
+    .tab-btn[aria-selected="true"] .tab-count {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+      color: var(--accent-dark);
+    }
+    .tab-btn:hover:not([aria-selected="true"]) {
+      color: var(--fg);
+    }
+
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-chips button {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+    }
+    .filter-chips button:hover {
+      border-color: var(--border-strong);
+      color: var(--fg);
+    }
+    .filter-chips button[aria-pressed="true"] {
+      background: var(--fg);
+      border-color: var(--fg);
+      color: var(--bg);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 240px;
+      min-width: 200px;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px 0 36px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: #0284c7;
+    }
+
+    .ctrl {
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ctrl:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-subtle);
+    }
+
+    /* Product-themed icon buttons with arrow */
+    .btn-brand {
+      height: 38px;
+      padding: 0 13px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: filter 0.14s ease, transform 0.12s ease;
+    }
+    .btn-brand svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    .btn-brand:hover {
+      filter: brightness(1.1);
+    }
+    .btn-trello {
+      background: #0052cc;
+      color: #ffffff;
+      border: 1px solid #0052cc;
+    }
+    .btn-github {
+      background: #24292f;
+      color: #ffffff;
+      border: 1px solid #24292f;
+    }
+    .btn-figma {
+      background: #1e1e1e;
+      color: #ffffff;
+      border: 1px solid #383838;
+      border-bottom: 2px solid transparent;
+      border-image: linear-gradient(90deg, #f24e1e, #ff7262, #a259ff, #1abcfe, #0acf83) 1;
+    }
+
+    .item-row {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s ease;
+    }
+    .item-row:hover {
+      background: var(--bg-subtle);
+    }
+    .item-row:last-child { border-bottom: 0; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--fg);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <div class="cf-topbar">
+    <div class="max-w-[1160px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="https://greenwood-law-firm.vercel.app/" target="_blank" rel="noopener" class="inline-flex items-center justify-center p-1.5 border border-[var(--border)]" style="background: #111827;">
+          <img src="data:image/webp;base64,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" alt="Greenwood" class="block h-9 w-auto" />
+        </a>
+        <div class="flex flex-col leading-tight">
+          <span class="text-sm font-extrabold tracking-tight uppercase">Greenwood</span>
+          <span class="text-[11.5px] font-medium text-[var(--muted)]">QA &amp; Commit Audit</span>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="themeToggle" type="button" class="ctrl cursor-pointer">Dark Mode</button>
+        <a href="https://www.dwg-law.com/" target="_blank" rel="noopener" class="ctrl">Live Site ↗</a>
+        <a href="https://greenwood-law-firm.vercel.app/" target="_blank" rel="noopener" class="ctrl">Dev Site ↗</a>
+        <a href="https://trello.com/c/bS4NLLZP/1026-greenwood-law-firm-greenwood-bennett-hard-deadline-nov-16-90dfk-nov-11" target="_blank" rel="noopener" class="btn-brand btn-trello" title="Open Trello Card">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8.2 14.5c0 .4-.3.8-.8.8H6.5c-.4 0-.8-.3-.8-.8V6.5c0-.4.3-.8.8-.8H10c.4 0 .8.3.8.8v11zm7.5-5c0 .4-.3.8-.8.8H14c-.4 0-.8-.3-.8-.8v-6c0-.4.3-.8.8-.8h3.5c.4 0 .8.3.8.8v6z"/></svg>
+          <span>Trello ↗</span>
+        </a>
+        <a href="https://github.com/Fuelweb/greenwood-law-firm" target="_blank" rel="noopener" class="btn-brand btn-github" title="Open GitHub Repo">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.06 11.06 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          <span>GitHub ↗</span>
+        </a>
+        <a href="https://www.figma.com/design/OM8lBx8dMFW5Bbc19XRbcg/Greenwood-Law?node-id=289-2&t=SIjfnh9AOFE4It2G-0" target="_blank" rel="noopener" class="btn-brand btn-figma" title="Open Figma Design">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#0ACF83" d="M8.5 23a3.5 3.5 0 0 0 3.5-3.5V16H8.5a3.5 3.5 0 0 0 0 7z"/>
+            <path fill="#A259FF" d="M5 12.5A3.5 3.5 0 0 1 8.5 9H12v7H8.5A3.5 3.5 0 0 1 5 12.5z"/>
+            <path fill="#F24E1E" d="M5 5.5A3.5 3.5 0 0 1 8.5 2H12v7H8.5A3.5 3.5 0 0 1 5 5.5z"/>
+            <path fill="#FF7262" d="M12 2h3.5a3.5 3.5 0 1 1 0 7H12V2z"/>
+            <path fill="#1ABCFE" d="M19 12.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z"/>
+          </svg>
+          <span>Figma ↗</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section class="cf-hero">
+    <div class="max-w-[1160px] mx-auto px-4 sm:px-6 py-8">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <div class="inline-block px-2.5 py-1 text-[11px] font-bold uppercase tracking-widest" style="background: var(--accent-soft); color: var(--accent-dark); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);">
+          Post-Handoff Verification Report
+        </div>
+        <div class="inline-block px-2.5 py-1 text-[11px] font-bold uppercase tracking-widest" style="background: var(--surface); color: var(--fg); border: 1px solid var(--border-strong);">
+          Developer: Pushkar
+        </div>
+      </div>
+      <h1 class="text-[28px] sm:text-[36px] font-extrabold tracking-tight leading-tight m-0">
+        Development &amp; QA Commit Audit
+      </h1>
+      <p class="text-[15px] text-[var(--muted)] mt-2 mb-0 max-w-[68ch]">
+        Clear breakdown of verified fixes, design &amp; scope updates, content changes, and open regressions across all 222 commits on main (2026-08-17 to 2026-12-04).
+      </p>
+    </div>
+  </section>
+
+  <!-- MAIN -->
+  <main class="max-w-[1160px] mx-auto px-4 sm:px-6 py-7 pb-16 flex flex-col gap-6">
+
+    <!-- ARCHITECTURAL KPI GRID -->
+    <section class="kpi-grid">
+      <button type="button" class="kpi-cell" style="border-top-color: var(--accent);" data-jump="audit:all">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Total Audited</div>
+        <div class="text-3xl font-extrabold tabular mt-1" id="kpiTotal">—</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">222 commits (Aug 17 – Dec 4)</div>
+      </button>
+      <button type="button" class="kpi-cell" style="border-top-color: var(--warning);" data-jump="audit:bug">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Actual Bugs Fixed</div>
+        <div class="text-3xl font-extrabold tabular text-[var(--warning)] mt-1" id="kpiBugs">—</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">Verified QA fixes</div>
+      </button>
+      <button type="button" class="kpi-cell" style="border-top-color: var(--success);" data-jump="audit:scope">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Design &amp; Scope</div>
+        <div class="text-3xl font-extrabold tabular text-[var(--success)] mt-1" id="kpiScope">—</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">Specs &amp; client updates</div>
+      </button>
+      <button type="button" class="kpi-cell" style="border-top-color: var(--error);" data-jump="audit:regression">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Needs Fix</div>
+        <div class="text-3xl font-extrabold tabular text-[var(--error)] mt-1" id="kpiReg">—</div>
+        <div class="text-xs text-[var(--muted)] mt-0.5">Open regressions</div>
+      </button>
+    </section>
+
+    <!-- ACTION NEEDED STRIP -->
+    <section class="panel p-4 flex flex-col gap-3" style="border-left: 4px solid var(--error);">
+      <div class="text-xs font-bold text-[var(--error)] uppercase tracking-wider">
+        Action Needed — 6 Open Regressions
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[13px]">
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Windows Git path in sitemap.xml</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/greenwood-law-firm/commit/5c021e6" target="_blank" rel="noopener">5c021e6 ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Fix <code>C:/Program Files/Git/sitemap/</code> to <code>/sitemap/</code> in <a class="underline font-semibold" href="https://github.com/Fuelweb/greenwood-law-firm/blob/main/sitemap.xml#L96" target="_blank" rel="noopener">sitemap.xml#L96</a></span>
+        </div>
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Starter llms.txt &amp; missing full file</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/greenwood-law-firm/commit/a0d7821" target="_blank" rel="noopener">a0d7821 ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Replace <code># Site Name</code> copy &amp; dead <code>/llms-full.txt</code> link in <a class="underline font-semibold" href="https://github.com/Fuelweb/greenwood-law-firm/blob/main/llms.txt" target="_blank" rel="noopener">llms.txt</a></span>
+        </div>
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Orphaned disclaimer modal trigger</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/greenwood-law-firm/commit/9aa607d" target="_blank" rel="noopener">9aa607d ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Wire <code>.open-disclaimer-modal</code> or prune modal in <a class="underline font-semibold" href="https://github.com/Fuelweb/greenwood-law-firm/blob/main/_includes/form.html#L48-L71" target="_blank" rel="noopener">form.html</a> &amp; <a class="underline font-semibold" href="https://github.com/Fuelweb/greenwood-law-firm/blob/main/_includes/es-form.html" target="_blank" rel="noopener">es-form.html</a></span>
+        </div>
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Spanish footer missing Sitemap</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/greenwood-law-firm/commit/9aa607d" target="_blank" rel="noopener">9aa607d ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Add Sitemap link &amp; align legal wrapper in <a class="underline font-semibold" href="https://github.com/Fuelweb/greenwood-law-firm/blob/main/_includes/es-footer.html#L154-L168" target="_blank" rel="noopener">es-footer.html#L154-L168</a></span>
+        </div>
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Duplicate GTM containers loaded</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/greenwood-law-firm/commit/345bb01" target="_blank" rel="noopener">345bb01 ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Consolidate <code>GTM-PWL3TNC8</code> &amp; <code>GTM-NQN97NVF</code> in <a class="underline font-semibold" href="https://github.com/Fuelweb/greenwood-law-firm/blob/main/_includes/additional-scripts.html" target="_blank" rel="noopener">additional-scripts.html</a></span>
+        </div>
+        <div class="p-3 bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <b>Unmerged Google site name schema</b>
+            <a class="text-xs font-bold underline" style="color: var(--accent-dark);" href="https://github.com/Fuelweb/greenwood-law-firm/commit/82ebd68" target="_blank" rel="noopener">82ebd68 ↗</a>
+          </div>
+          <span class="text-xs text-[var(--muted)]">Merge <code>og:site_name</code> &amp; WebSite JSON-LD into <a class="underline font-semibold" href="https://github.com/Fuelweb/greenwood-law-firm/blob/main/_includes/header-meta-include.html" target="_blank" rel="noopener">header-meta-include.html</a></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABS -->
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn" role="tab" data-tab="audit" aria-selected="true">
+        <span>Technical &amp; UI Audit</span>
+        <span class="tab-count tabular" id="tabCntAudit">0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-tab="content" aria-selected="false">
+        <span>Content Changes</span>
+        <span class="tab-count tabular" id="tabCntContent">0</span>
+      </button>
+    </div>
+
+    <!-- FILTER BAR (SHOWN ONLY FOR TECHNICAL & UI AUDIT TAB) -->
+    <div id="filterBar" class="panel p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="searchInput" type="search" class="search-input" placeholder="Search commits, files, or notes..." />
+        </div>
+        <select id="categoryFilter" class="ctrl max-w-[260px]" aria-label="Category">
+          <option value="all">All categories</option>
+        </select>
+        <select id="authorFilter" class="ctrl" aria-label="Contributor">
+          <option value="all">All contributors</option>
+          <option value="AndrewWardFuel">AndrewWardFuel</option>
+          <option value="AshJanus">AshJanus</option>
+          <option value="David Vélez Álvarez">David Vélez Álvarez</option>
+          <option value="Garrett Schmitt">Garrett Schmitt</option>
+          <option value="Travis Brace">Travis Brace</option>
+          <option value="pushkarninja">pushkarninja</option>
+          <option value="travis brace">travis brace</option>
+        </select>
+      </div>
+
+      <div class="filter-chips" role="group" aria-label="Classification filter">
+        <button type="button" data-verdict="all" aria-pressed="true">All (<span id="cntAll">0</span>)</button>
+        <button type="button" data-verdict="bug" aria-pressed="false">Actual Bugs (<span id="cntBug">0</span>)</button>
+        <button type="button" data-verdict="scope" aria-pressed="false">Design &amp; Scope (<span id="cntScope">0</span>)</button>
+        <button type="button" data-verdict="regression" aria-pressed="false">Regressions (<span id="cntReg">0</span>)</button>
+        <button type="button" data-verdict="disclosed" aria-pressed="false">Pre-Disclosed (<span id="cntDisclosed">0</span>)</button>
+      </div>
+    </div>
+
+    <!-- LIST -->
+    <section class="panel overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-[var(--border)] bg-[var(--bg-subtle)] text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+        <span id="showingCount">Showing 0</span>
+        <button id="resetFiltersBtn" type="button" class="hidden underline bg-transparent border-0 cursor-pointer p-0 text-xs font-bold" style="color: var(--accent-dark);">Reset filters</button>
+      </div>
+      <div id="auditList"></div>
+    </section>
+
+    <!-- THINGS TO TAKE CARE OF FOR NEXT PROJECT -->
+    <section class="panel p-6 flex flex-col gap-4" style="border-top: 3px solid var(--accent);">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-dark);">Developer Takeaways from Bug &amp; Regression Analysis</div>
+        <h2 class="text-[19px] font-extrabold m-0 mt-0.5">Things to Take Care of for Next Project</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[13.5px]">
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">1. Audit <code>sitemap.xml</code>, <code>vercel.json</code> redirects, and EN/ES footer parity</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Catch local OS path rewrites in <code>sitemap.xml</code> (<code>C:/Program Files/Git/sitemap/</code>), map <code>.md</code> 404s and legacy WP sitemaps in <code>vercel.json</code>, and keep <code>Sitemap</code> + legal links aligned across <code>footer.html</code> and <code>es-footer.html</code>.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">2. Customize <code>llms.txt</code> &amp; <code>README.md</code> and strip starter files</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Replace <code># Site Name</code> placeholders and dead <code>/llms-full.txt</code> links in <code>llms.txt</code>, tailor <code>README.md</code>, and remove unused <code>_uilibraries/</code>, <code>assets/slick/</code>, <code>assets/uploads/</code>, and starter docs early.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">3. Re-test Liquid loops, Lunr search, and CMS YAML schemas</div>
+          <div class="text-xs text-[var(--muted)] mt-1">After editing <code>admin/config.yml</code>, verify <code>_case-result/</code> landing cards, Lunr indexing for <code>_practicearea/</code> and <code>/category/</code> routes, required permalinks, and cleaned testimonial ratings.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">4. Lock rebrand copy, GBP address, and migrated content parity</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Clear remaining <code>Greenwood Law Firm</code> mentions, align the Google Business Profile address, remove stray English labels from Spanish meta descriptions, and verify migrated tables and images against the live site.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">5. Consolidate GTM scripts, form modal hooks, and verified URLs</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Avoid loading duplicate GTM containers across <code>google-analytics.html</code> and <code>additional-scripts.html</code>, wire or prune <code>.open-disclaimer-modal</code> in both EN/ES forms, and confirm <code>tel:</code>, social, and external legal URLs.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)]">
+          <div class="font-bold">6. Pre-check W3C, ARIA focus, BrowserStack map/mobile, and LCP media</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Fix mobile nav W3C errors, heading order, cloned slider focus, and <code>Financing</code> contrast; verify NC county map SVG/mobile tooltips, tablet/mobile attorney profile order, WebP conversion, and video compression.</div>
+        </div>
+        <div class="p-3.5 bg-[var(--bg-subtle)] border border-[var(--border)] md:col-span-2">
+          <div class="font-bold">7. Verify Figma parity, EN/ES navigation, and SEO schema before launch</div>
+          <div class="text-xs text-[var(--muted)] mt-1">Check Figma nav hover underlines and map markers, EN/ES language switcher and Spanish dropdown scroll, titlebar Markdown links and bio video posters, and merge pending <code>og:site_name</code> / <code>WebSite</code> schema into <code>main</code>.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function initTheme() {
+      const root = document.documentElement;
+      const btn = document.getElementById('themeToggle');
+      const saved = localStorage.getItem('greenwood-audit-theme');
+      if (saved === 'dark' || saved === 'light') {
+        root.setAttribute('data-standalone', saved);
+      }
+      let mode = root.getAttribute('data-standalone') || 'light';
+      btn.textContent = mode === 'dark' ? 'Light Mode' : 'Dark Mode';
+      btn.addEventListener('click', () => {
+        mode = mode === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-standalone', mode);
+        localStorage.setItem('greenwood-audit-theme', mode);
+        btn.textContent = mode === 'dark' ? 'Light Mode' : 'Dark Mode';
+      });
+    })();
+
+    const AUDIT_ITEMS = [
+  {
+    "id": "5c021e6-sitemap-path",
+    "section": "audit",
+    "date": "2026-12-04",
+    "author": "Garrett Schmitt",
+    "source": "5c021e6",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5c021e6",
+    "extraLinks": [
+      {
+        "label": "sitemap.xml#L96",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/blob/main/sitemap.xml#L96"
+      },
+      {
+        "label": "_misc/sitemap.md",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/blob/main/_misc/sitemap.md"
+      }
+    ],
+    "title": "Invalid Windows Git path injected into sitemap.xml",
+    "files": "sitemap.xml, _misc/sitemap.md",
+    "verdict": "regression",
+    "category": "Redirects / sitemap / URLs",
+    "explanation": "Added <loc>{{ site.url }}C:/Program Files/Git/sitemap/</loc> instead of /sitemap/ in sitemap.xml."
+  },
+  {
+    "id": "a0d7821-llms-txt",
+    "section": "audit",
+    "date": "2026-11-04",
+    "author": "AshJanus",
+    "source": "a0d7821",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a0d7821",
+    "extraLinks": [
+      {
+        "label": "llms.txt",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/blob/main/llms.txt"
+      }
+    ],
+    "title": "Uncustomized llms.txt template placeholders and missing llms-full.txt",
+    "files": "llms.txt",
+    "verdict": "regression",
+    "category": "Migration leftovers / unused code & files",
+    "explanation": "llms.txt still starts with '# Site Name' starter guidance and links to an unbuilt /llms-full.txt."
+  },
+  {
+    "id": "9aa607d-disclaimer-modal",
+    "section": "audit",
+    "date": "2026-11-05",
+    "author": "AshJanus",
+    "source": "9aa607d",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/9aa607d",
+    "extraLinks": [
+      {
+        "label": "form.html#L48-L71",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/blob/main/_includes/form.html#L48-L71"
+      },
+      {
+        "label": "mobilescripts.js#L259",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/blob/main/assets/js/mobilescripts.js#L259"
+      }
+    ],
+    "title": "Orphaned disclaimer modal markup and missing .open-disclaimer-modal trigger",
+    "files": "_includes/form.html, _includes/es-form.html, assets/js/mobilescripts.js",
+    "verdict": "regression",
+    "category": "Footer / privacy / disclaimer / accessibility page",
+    "explanation": "mobilescripts.js binds .open-disclaimer-modal while form.html and es-form.html omit the class."
+  },
+  {
+    "id": "9aa607d-es-footer",
+    "section": "audit",
+    "date": "2026-11-05",
+    "author": "AshJanus",
+    "source": "9aa607d",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/9aa607d",
+    "extraLinks": [
+      {
+        "label": "es-footer.html#L154-L168",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/blob/main/_includes/es-footer.html#L154-L168"
+      },
+      {
+        "label": "footer.html#L156-L176",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/blob/main/_includes/footer.html#L156-L176"
+      }
+    ],
+    "title": "Spanish footer missing Sitemap link and closes legal wrapper early",
+    "files": "_includes/es-footer.html, _includes/footer.html",
+    "verdict": "regression",
+    "category": "Footer / privacy / disclaimer / accessibility page",
+    "explanation": "es-footer.html omits the Sitemap link added to footer.html and places Fuel Web outside .site-footer__legal-links."
+  },
+  {
+    "id": "345bb01-duplicate-gtm",
+    "section": "audit",
+    "date": "2026-11-17",
+    "author": "AndrewWardFuel",
+    "source": "345bb01",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/345bb01",
+    "extraLinks": [
+      {
+        "label": "c8ce568",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/c8ce568"
+      },
+      {
+        "label": "additional-scripts.html",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/blob/main/_includes/additional-scripts.html"
+      },
+      {
+        "label": "google-analytics.html",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/blob/main/_includes/google-analytics.html"
+      }
+    ],
+    "title": "Duplicate GTM containers and gtag() init loaded sitewide",
+    "files": "_includes/google-analytics.html, _includes/additional-scripts.html, _includes/global-scripts.html",
+    "verdict": "regression",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "global-scripts.html loads both GTM-PWL3TNC8 and GTM-NQN97NVF with duplicate window.dataLayer setup."
+  },
+  {
+    "id": "82ebd68-site-name",
+    "section": "audit",
+    "date": "2026-11-18",
+    "author": "Garrett Schmitt",
+    "source": "82ebd68",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/82ebd68",
+    "extraLinks": [
+      {
+        "label": "header-meta-include.html",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/blob/main/_includes/header-meta-include.html"
+      }
+    ],
+    "title": "Missing og:site_name and WebSite schema leaves bare domain in search",
+    "files": "_includes/header-meta-include.html",
+    "verdict": "regression",
+    "category": "Redirects / sitemap / URLs",
+    "explanation": "Branch origin/google-site-name adds WebSite JSON-LD and og:site_name but remains unmerged from main."
+  },
+  {
+    "id": "c9e00ee-init",
+    "section": "audit",
+    "date": "2026-08-17",
+    "author": "Travis Brace",
+    "source": "c9e00ee",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/c9e00ee",
+    "extraLinks": [
+      {
+        "label": "33ed26a",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/33ed26a"
+      },
+      {
+        "label": "06fcf87",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/06fcf87"
+      },
+      {
+        "label": "dfe3307",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/dfe3307"
+      }
+    ],
+    "title": "Initial Jekyll theme scaffold, Vercel workflows, and file-limit config",
+    "files": "_config.yml, Gemfile, .github/workflows/vercel-production.yml",
+    "verdict": "scope",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "Bootstrapped Jekyll theme, UI component library, Decap CMS config, and Vercel deployment pipelines."
+  },
+  {
+    "id": "06fde72-migrate",
+    "section": "audit",
+    "date": "2026-08-17",
+    "author": "travis brace",
+    "source": "06fde72",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/06fde72",
+    "title": "Migrate initial dwg-law.com pages, blog posts, and media collections",
+    "files": "_pages/, _blogposts/, _practicearea/, _areas-served/, _attorneys/",
+    "verdict": "scope",
+    "category": "Missing content vs. live site / design mismatch",
+    "explanation": "Imported WordPress pages, blog articles, practice areas, case results, and attorneys into Jekyll."
+  },
+  {
+    "id": "d69efff-nav",
+    "section": "audit",
+    "date": "2026-09-23",
+    "author": "pushkarninja",
+    "source": "d69efff",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/d69efff",
+    "extraLinks": [
+      {
+        "label": "b375abe",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/b375abe"
+      },
+      {
+        "label": "8d7f051",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/8d7f051"
+      },
+      {
+        "label": "543651f",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/543651f"
+      },
+      {
+        "label": "eafab08",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/eafab08"
+      }
+    ],
+    "title": "Build desktop and mobile navigation menus, hero banner, and awards marquee (5 commits)",
+    "files": "_includes/nav.html, _includes/mobilenav.html, assets/css/_nav.scss, _includes/branding-awards-slider.html",
+    "verdict": "scope",
+    "category": "Menus / navigation / sidebar",
+    "explanation": "Implemented desktop header, responsive mobile drawer, hero banner, and branding awards marquee."
+  },
+  {
+    "id": "b9bcdc3-homepage",
+    "section": "audit",
+    "date": "2026-09-25",
+    "author": "pushkarninja",
+    "source": "b9bcdc3",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/b9bcdc3",
+    "extraLinks": [
+      {
+        "label": "4813a74",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/4813a74"
+      },
+      {
+        "label": "48ba5ea",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/48ba5ea"
+      },
+      {
+        "label": "43e968e",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/43e968e"
+      },
+      {
+        "label": "fbc24c8",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/fbc24c8"
+      },
+      {
+        "label": "2dc84bd",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/2dc84bd"
+      }
+    ],
+    "title": "Build homepage sections, testimonial slider, NC map, and footer layout (12 commits)",
+    "files": "_pageshtml/index.md, _includes/counties-map.html, _includes/footer.html, assets/css/_homepage.scss",
+    "verdict": "scope",
+    "category": "Missing content vs. live site / design mismatch",
+    "explanation": "Built case results, practice areas, advocacy, attorney spotlight, video, NC county map, and footer."
+  },
+  {
+    "id": "5cd0be0-w3c",
+    "section": "audit",
+    "date": "2026-10-06",
+    "author": "pushkarninja",
+    "source": "5cd0be0",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5cd0be0",
+    "extraLinks": [
+      {
+        "label": "b91e4db",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/b91e4db"
+      },
+      {
+        "label": "7bb1c2e",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/7bb1c2e"
+      }
+    ],
+    "title": "Fix footer responsive breakpoints and W3C HTML validator errors",
+    "files": "_includes/footer.html, assets/css/_footer.scss, _pageshtml/index.md",
+    "verdict": "bug",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "Adjusted footer mobile/tablet layouts and resolved early W3C validation errors across homepage markup."
+  },
+  {
+    "id": "4603cfc-attorneys",
+    "section": "audit",
+    "date": "2026-10-06",
+    "author": "pushkarninja",
+    "source": "4603cfc",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/4603cfc",
+    "extraLinks": [
+      {
+        "label": "b2234a8",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/b2234a8"
+      },
+      {
+        "label": "a2fb3fa",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a2fb3fa"
+      },
+      {
+        "label": "a0dc30a",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a0dc30a"
+      },
+      {
+        "label": "3e9ade3",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/3e9ade3"
+      },
+      {
+        "label": "873e1bc",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/873e1bc"
+      },
+      {
+        "label": "4597f4b",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/4597f4b"
+      },
+      {
+        "label": "5e097ab",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5e097ab"
+      }
+    ],
+    "title": "Build dynamic attorney profiles, titlebar, and email popup modal (8 commits)",
+    "files": "_layouts/attorney.html, _includes/titlebar.html, _includes/attorney-sidebar.html, _pageshtml/attorneys.md",
+    "verdict": "scope",
+    "category": "CSS: layout / alignment / sizing",
+    "explanation": "Created dynamic attorney collection template, responsive bio styles, titlebar, and email popup modal."
+  },
+  {
+    "id": "300be85-internals",
+    "section": "audit",
+    "date": "2026-10-09",
+    "author": "pushkarninja",
+    "source": "300be85",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/300be85",
+    "extraLinks": [
+      {
+        "label": "5c95ce8",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5c95ce8"
+      },
+      {
+        "label": "b470bea",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/b470bea"
+      },
+      {
+        "label": "4e00f85",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/4e00f85"
+      },
+      {
+        "label": "572d042",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/572d042"
+      },
+      {
+        "label": "fe36066",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/fe36066"
+      }
+    ],
+    "title": "Build internal templates for blog, FAQ, case results, payment, and contact (10 commits)",
+    "files": "_includes/sidebar.html, _layouts/post.html, _pageshtml/, assets/css/_internals.scss",
+    "verdict": "scope",
+    "category": "Missing content vs. live site / design mismatch",
+    "explanation": "Styled sidebar, blog archive/detail, testimonials, case results, FAQ, payment, financing, podcast, and contact."
+  },
+  {
+    "id": "0d253f8-vercel-form",
+    "section": "audit",
+    "date": "2026-10-19",
+    "author": "pushkarninja",
+    "source": "0d253f8",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/0d253f8",
+    "extraLinks": [
+      {
+        "label": "081e9d1",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/081e9d1"
+      },
+      {
+        "label": "229a164",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/229a164"
+      },
+      {
+        "label": "2107a51",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/2107a51"
+      },
+      {
+        "label": "05fece6",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/05fece6"
+      }
+    ],
+    "title": "Remove unused uploads folder, wire form action, and fix Vercel build error",
+    "files": "_includes/form.html, _layouts/postbase.html, assets/uploads/",
+    "verdict": "bug",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "Configured contact form submission action, removed unused uploads folder, and fixed Vercel build."
+  },
+  {
+    "id": "066f9a5-spanish-shell",
+    "section": "audit",
+    "date": "2026-10-20",
+    "author": "pushkarninja",
+    "source": "066f9a5",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/066f9a5",
+    "extraLinks": [
+      {
+        "label": "041ce39",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/041ce39"
+      },
+      {
+        "label": "ab4808d",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/ab4808d"
+      }
+    ],
+    "title": "Build Spanish header, footer, practice area, and contact page layouts",
+    "files": "_includes/es-nav.html, _includes/es-mobilenav.html, _includes/es-footer.html, _includes/es-form.html",
+    "verdict": "scope",
+    "category": "Menus / navigation / sidebar",
+    "explanation": "Implemented /es/ navigation, mobile drawer, footer, Spanish contact form, and practice-area layouts."
+  },
+  {
+    "id": "e01c2f7-pa-video-areas",
+    "section": "audit",
+    "date": "2026-10-21",
+    "author": "pushkarninja",
+    "source": "e01c2f7",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/e01c2f7",
+    "extraLinks": [
+      {
+        "label": "309bc33",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/309bc33"
+      },
+      {
+        "label": "3cc634c",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/3cc634c"
+      },
+      {
+        "label": "56b5fd3",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/56b5fd3"
+      }
+    ],
+    "title": "Build practice area, video center, and areas served layouts",
+    "files": "_layouts/page.html, _pageshtml/video-center.md, _areas-served/, assets/css/_internals.scss",
+    "verdict": "scope",
+    "category": "Missing content vs. live site / design mismatch",
+    "explanation": "Developed structured practice-area layouts, YouTube video center grid, and Areas Served templates."
+  },
+  {
+    "id": "3d32ec2-redirects",
+    "section": "audit",
+    "date": "2026-10-21",
+    "author": "pushkarninja",
+    "source": "3d32ec2",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/3d32ec2",
+    "extraLinks": [
+      {
+        "label": "5891784",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5891784"
+      },
+      {
+        "label": "e1f4819",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/e1f4819"
+      },
+      {
+        "label": "69d9943",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/69d9943"
+      },
+      {
+        "label": "d6880da",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/d6880da"
+      }
+    ],
+    "title": "Resolve Practice Area .md 404s, dead links, and configure 301 redirects",
+    "files": "_config.yml, vercel.json, _includes/breadcrumbs.html, admin/config.yml",
+    "verdict": "bug",
+    "category": "Redirects / sitemap / URLs",
+    "explanation": "Fixed clean permalink routing, added Vercel 301 redirects, and removed dead internal/external links."
+  },
+  {
+    "id": "26a7773-a11y-w3c",
+    "section": "audit",
+    "date": "2026-10-22",
+    "author": "pushkarninja",
+    "source": "26a7773",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/26a7773",
+    "extraLinks": [
+      {
+        "label": "c3d75ca",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/c3d75ca"
+      },
+      {
+        "label": "e3a13b9",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/e3a13b9"
+      },
+      {
+        "label": "afdb500",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/afdb500"
+      },
+      {
+        "label": "1caeaaf",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/1caeaaf"
+      }
+    ],
+    "title": "Fix accessibility, heading hierarchy, favicons, and W3C validator errors",
+    "files": "_includes/mobilenav.html, _includes/es-mobilenav.html, _includes/footer.html, assets/images/favicon/",
+    "verdict": "bug",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "Fixed heading order, added favicons and ARIA attributes, and resolved mobile nav W3C validation errors."
+  },
+  {
+    "id": "151838b-cleanup-libs",
+    "section": "audit",
+    "date": "2026-10-23",
+    "author": "pushkarninja",
+    "source": "151838b",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/151838b",
+    "extraLinks": [
+      {
+        "label": "0b8aaf9",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/0b8aaf9"
+      },
+      {
+        "label": "fac24dc",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/fac24dc"
+      },
+      {
+        "label": "e915c32",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/e915c32"
+      },
+      {
+        "label": "8b3eb00",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/8b3eb00"
+      },
+      {
+        "label": "8d40558",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/8d40558"
+      }
+    ],
+    "title": "Remove unused Slick/UI libraries, compress assets, and apply QA fixes",
+    "files": "_uilibraries/, assets/slick/, assets/images/, _includes/form.html, _includes/es-form.html",
+    "verdict": "bug",
+    "category": "Migration leftovers / unused code & files",
+    "explanation": "Deleted unused Slick/UI library files, compressed multi-MB images, and applied initial QA review fixes."
+  },
+  {
+    "id": "51936b0-pagespeed",
+    "section": "audit",
+    "date": "2026-10-26",
+    "author": "pushkarninja",
+    "source": "51936b0",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/51936b0",
+    "extraLinks": [
+      {
+        "label": "6390d9a",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/6390d9a"
+      },
+      {
+        "label": "a8b179d",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a8b179d"
+      }
+    ],
+    "title": "Compress attorney background video and optimize PageSpeed asset delivery",
+    "files": "assets/images/attorney-section-background-video.mp4, _includes/global-css-includes.html, _layouts/homepage.html",
+    "verdict": "bug",
+    "category": "Image size / compression / quality / webp",
+    "explanation": "Shrank attorney video from 11.9MB to 3.5MB, moved uppercase styling to CSS, and deferred non-critical CSS."
+  },
+  {
+    "id": "bed2dbc-figma-nav-map",
+    "section": "audit",
+    "date": "2026-10-27",
+    "author": "David Vélez Álvarez",
+    "source": "bed2dbc",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/bed2dbc",
+    "extraLinks": [
+      {
+        "label": "5f5759b",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5f5759b"
+      }
+    ],
+    "title": "Align nav hover underlines and county map marker sizing with Figma",
+    "files": "assets/css/_nav.scss, _includes/counties-map.html, assets/js/counties-map.js",
+    "verdict": "bug",
+    "category": "CSS: layout / alignment / sizing",
+    "explanation": "Added Figma nav hover underline indicator and refined interactive NC county map markers and responsiveness."
+  },
+  {
+    "id": "754f974-nav-es",
+    "section": "audit",
+    "date": "2026-10-28",
+    "author": "David Vélez Álvarez",
+    "source": "754f974",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/754f974",
+    "extraLinks": [
+      {
+        "label": "5d2844e",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5d2844e"
+      },
+      {
+        "label": "1b03b45",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/1b03b45"
+      },
+      {
+        "label": "d1bafa4",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/d1bafa4"
+      },
+      {
+        "label": "565b5ee",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/565b5ee"
+      }
+    ],
+    "title": "Add EN/ES language switcher, Case Results nav, and fix Spanish dropdowns",
+    "files": "_includes/nav.html, _includes/es-nav.html, _includes/mobilenav.html, _data/es-desktop-menu.yml",
+    "verdict": "bug",
+    "category": "Menus / navigation / sidebar",
+    "explanation": "Added language switcher, wired Case Results and Financing nav links, and fixed Spanish dropdown scroll."
+  },
+  {
+    "id": "ce5e468-titlebar-videos",
+    "section": "audit",
+    "date": "2026-10-28",
+    "author": "David Vélez Álvarez",
+    "source": "ce5e468",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/ce5e468",
+    "extraLinks": [
+      {
+        "label": "e5e7218",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/e5e7218"
+      }
+    ],
+    "title": "Fix titlebar Markdown link rendering and attorney bio video previews",
+    "files": "_includes/titlebar.html, _layouts/attorney.html, _attorneys/",
+    "verdict": "bug",
+    "category": "Video / embeds / sliders / animation",
+    "explanation": "Fixed markdownified titlebar links and repaired attorney biography video controls and poster previews."
+  },
+  {
+    "id": "7827edb-webp-lcp",
+    "section": "audit",
+    "date": "2026-10-29",
+    "author": "David Vélez Álvarez",
+    "source": "7827edb",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/7827edb",
+    "extraLinks": [
+      {
+        "label": "3799969",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/3799969"
+      },
+      {
+        "label": "9df5db6",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/9df5db6"
+      },
+      {
+        "label": "c601f90",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/c601f90"
+      },
+      {
+        "label": "26f1a88",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/26f1a88"
+      },
+      {
+        "label": "2d135ca",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/2d135ca"
+      }
+    ],
+    "title": "Prioritize LCP images, swap Font Awesome for SVGs, and convert JPGs to WebP",
+    "files": "_includes/header-meta-include.html, assets/images/, _pageshtml/index.md, _layouts/post.html",
+    "verdict": "bug",
+    "category": "Image size / compression / quality / webp",
+    "explanation": "Added fetchpriority preloads, replaced Font Awesome with inline SVGs, and converted/optimized WebPs."
+  },
+  {
+    "id": "e9f12b2-links-pwa",
+    "section": "audit",
+    "date": "2026-10-29",
+    "author": "David Vélez Álvarez",
+    "source": "e9f12b2",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/e9f12b2",
+    "extraLinks": [
+      {
+        "label": "c2acb9e",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/c2acb9e"
+      },
+      {
+        "label": "f886494",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/f886494"
+      },
+      {
+        "label": "242d55a",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/242d55a"
+      }
+    ],
+    "title": "Standardize tel: links, update Facebook URLs, fix video src, and upgrade PWA icons",
+    "files": "_includes/footer.html, _includes/es-footer.html, manifest.json, _includes/header-meta-include.html",
+    "verdict": "bug",
+    "category": "Broken links / 404s / wrong link targets",
+    "explanation": "Standardized tel: links, updated EN/ES Facebook links, fixed lazy video attributes, and synced manifest."
+  },
+  {
+    "id": "a481287-a11y-logos",
+    "section": "audit",
+    "date": "2026-10-29",
+    "author": "David Vélez Álvarez",
+    "source": "a481287",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a481287",
+    "extraLinks": [
+      {
+        "label": "a3097a7",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a3097a7"
+      },
+      {
+        "label": "53223cb",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/53223cb"
+      },
+      {
+        "label": "463bbd1",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/463bbd1"
+      },
+      {
+        "label": "5dad293",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5dad293"
+      }
+    ],
+    "title": "Prevent focus on hidden slider clones, link award badges, and swap WebP logos",
+    "files": "_includes/branding-awards-slider.html, _includes/footer.html, _includes/nav.html, assets/css/_global.scss",
+    "verdict": "bug",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "Blocked focus on cloned award slides, linked recognition badges, hid legal footer nav, and swapped WebP logos."
+  },
+  {
+    "id": "220a932-state-dropdown",
+    "section": "audit",
+    "date": "2026-10-30",
+    "author": "David Vélez Álvarez",
+    "source": "220a932",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/220a932",
+    "title": "Add custom accessible US state dropdown to English and Spanish contact forms",
+    "files": "_includes/form.html, _includes/es-form.html, assets/js/state-dropdown.js, _data/us_states.yml",
+    "verdict": "scope",
+    "category": "Admin panel / CMS fields / frontmatter",
+    "explanation": "Built keyboard-accessible custom state dropdown backed by _data/us_states.yml for EN/ES forms."
+  },
+  {
+    "id": "e6b60e8-links-wp-sitemaps",
+    "section": "audit",
+    "date": "2026-10-30",
+    "author": "David Vélez Álvarez",
+    "source": "e6b60e8",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/e6b60e8",
+    "extraLinks": [
+      {
+        "label": "ef53a29",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/ef53a29"
+      },
+      {
+        "label": "d8853aa",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/d8853aa"
+      },
+      {
+        "label": "13160b3",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/13160b3"
+      },
+      {
+        "label": "1cb9535",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/1cb9535"
+      },
+      {
+        "label": "be0c1be",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/be0c1be"
+      }
+    ],
+    "title": "Replace broken external links, update internal links, and redirect WP sitemaps",
+    "files": "vercel.json, _blogposts/, _practicearea/, _areas-served/",
+    "verdict": "bug",
+    "category": "Broken links / 404s / wrong link targets",
+    "explanation": "Replaced broken/outdated external URLs with authoritative legal sources and added WP sitemap 301s."
+  },
+  {
+    "id": "ee21d46-missing-live",
+    "section": "audit",
+    "date": "2026-11-01",
+    "author": "David Vélez Álvarez",
+    "source": "ee21d46",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/ee21d46",
+    "extraLinks": [
+      {
+        "label": "7f3b6ec",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/7f3b6ec"
+      },
+      {
+        "label": "ae786db",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/ae786db"
+      },
+      {
+        "label": "c391c9d",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/c391c9d"
+      },
+      {
+        "label": "4a2d0cf",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/4a2d0cf"
+      },
+      {
+        "label": "e213464",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/e213464"
+      },
+      {
+        "label": "2e082d1",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/2e082d1"
+      },
+      {
+        "label": "212f51b",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/212f51b"
+      },
+      {
+        "label": "821e39f",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/821e39f"
+      },
+      {
+        "label": "577eed3",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/577eed3"
+      },
+      {
+        "label": "546203c",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/546203c"
+      }
+    ],
+    "title": "Restore missing live-site pages, tables, images, redirects, and alt text (11 commits)",
+    "files": "_areas-served/, _attorneys/, _practicearea/, _data/, assets/css/_internals.scss",
+    "verdict": "bug",
+    "category": "Missing content vs. live site / design mismatch",
+    "explanation": "Restored Greensboro/Oak Ridge/Gun Crimes content, State Drug redirect, nav spacing, alt text, and drug table CSS."
+  },
+  {
+    "id": "5ff2b51-browserstack-map",
+    "section": "audit",
+    "date": "2026-11-02",
+    "author": "David Vélez Álvarez",
+    "source": "5ff2b51",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5ff2b51",
+    "extraLinks": [
+      {
+        "label": "87db4b1",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/87db4b1"
+      },
+      {
+        "label": "9094032",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/9094032"
+      },
+      {
+        "label": "11caa08",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/11caa08"
+      }
+    ],
+    "title": "Fix BrowserStack mobile map tooltips, desktop hover, and Financing colors",
+    "files": "assets/js/counties-map.js, assets/css/_homepage.scss, assets/css/_internals.scss",
+    "verdict": "bug",
+    "category": "Mobile / responsive layout",
+    "explanation": "Resolved mobile county tooltip positioning/behavior, restored desktop hover, and fixed Financing text contrast."
+  },
+  {
+    "id": "ffb8a16-cms-search",
+    "section": "audit",
+    "date": "2026-11-02",
+    "author": "David Vélez Álvarez",
+    "source": "ffb8a16",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/ffb8a16",
+    "extraLinks": [
+      {
+        "label": "60d142e",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/60d142e"
+      },
+      {
+        "label": "17e0d39",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/17e0d39"
+      },
+      {
+        "label": "1c7942a",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/1c7942a"
+      },
+      {
+        "label": "56c78ec",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/56c78ec"
+      },
+      {
+        "label": "f65797e",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/f65797e"
+      },
+      {
+        "label": "474c5aa",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/474c5aa"
+      }
+    ],
+    "title": "Auto-generate Case Results cards, fix search indexing, and tighten CMS schemas",
+    "files": "admin/config.yml, search.md, _case-result/, _pageshtml/case-results.md",
+    "verdict": "bug",
+    "category": "Admin panel / CMS fields / frontmatter",
+    "explanation": "Indexed Practice Areas in Lunr search, fixed category URLs, required permalinks, and cleaned CMS ratings."
+  },
+  {
+    "id": "c494ccd-sidebar-grandchild",
+    "section": "audit",
+    "date": "2026-11-01",
+    "author": "David Vélez Álvarez",
+    "source": "c494ccd",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/c494ccd",
+    "title": "Add 3rd-level grandchild support to practice-area sidebar navigation",
+    "files": "_includes/sidebar.html, assets/css/_nav.scss",
+    "verdict": "scope",
+    "category": "Menus / navigation / sidebar",
+    "explanation": "Extended sidebar.html and _nav.scss to render and highlight nested grandchild practice-area links."
+  },
+  {
+    "id": "d62663d-site-map",
+    "section": "audit",
+    "date": "2026-11-02",
+    "author": "David Vélez Álvarez",
+    "source": "d62663d",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/d62663d",
+    "extraLinks": [
+      {
+        "label": "126fce1",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/126fce1"
+      },
+      {
+        "label": "ea94620",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/ea94620"
+      }
+    ],
+    "title": "Add HTML Site Map page, collection section listings, and legacy redirect",
+    "files": "_misc/site-map.md, _includes/html-sitemap-section.html, _includes/footer.html, vercel.json",
+    "verdict": "scope",
+    "category": "Redirects / sitemap / URLs",
+    "explanation": "Created _misc/site-map.md with collection-driven section includes, footer link, and /all-pages/ redirect."
+  },
+  {
+    "id": "c6964f5-readme",
+    "section": "audit",
+    "date": "2026-11-01",
+    "author": "David Vélez Álvarez",
+    "source": "c6964f5",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/c6964f5",
+    "extraLinks": [
+      {
+        "label": "59b9fce",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/59b9fce"
+      }
+    ],
+    "title": "Remove unused starter guideline files and update CMS README",
+    "files": "README.md, README-for-html-websites.md",
+    "verdict": "bug",
+    "category": "Migration leftovers / unused code & files",
+    "explanation": "Deleted legacy starter README files and updated README.md with Greenwood Decap CMS editing instructions."
+  },
+  {
+    "id": "bc71999-responsive-attorney",
+    "section": "audit",
+    "date": "2026-11-02",
+    "author": "David Vélez Álvarez",
+    "source": "bc71999",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/bc71999",
+    "extraLinks": [
+      {
+        "label": "a1735de",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a1735de"
+      },
+      {
+        "label": "65696e5",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/65696e5"
+      }
+    ],
+    "title": "Fix homepage layout overlaps and tablet/mobile attorney profile order",
+    "files": "assets/css/_homepage.scss, assets/css/_internals.scss, _layouts/attorney.html",
+    "verdict": "bug",
+    "category": "Mobile / responsive layout",
+    "explanation": "Resolved responsive overlaps on homepage and centered/reordered attorney profile info on tablet and mobile."
+  },
+  {
+    "id": "1ea884b-drafts-redirects",
+    "section": "audit",
+    "date": "2026-11-02",
+    "author": "David Vélez Álvarez",
+    "source": "1ea884b",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/1ea884b",
+    "title": "Retire 30 legacy Divorce & Family Law pages to _drafts with 301 redirects",
+    "files": "_drafts/, vercel.json",
+    "verdict": "scope",
+    "category": "Redirects / sitemap / URLs",
+    "explanation": "Moved 30 deprecated pages into _drafts/ and mapped permanent Vercel 301 redirects in vercel.json."
+  },
+  {
+    "id": "4d4e769-attorneys-badges",
+    "section": "audit",
+    "date": "2026-11-03",
+    "author": "pushkarninja",
+    "source": "4d4e769",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/4d4e769",
+    "extraLinks": [
+      {
+        "label": "d52e027",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/d52e027"
+      },
+      {
+        "label": "35fb266",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/35fb266"
+      },
+      {
+        "label": "42d67cc",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/42d67cc"
+      },
+      {
+        "label": "fe777b1",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/fe777b1"
+      }
+    ],
+    "title": "Fix attorney list layout, branding award logos, select styling, and YouTube IDs",
+    "files": "_pageshtml/attorneys.md, _includes/branding-awards-slider.html, assets/css/_form.scss, assets/css/_internals.scss",
+    "verdict": "bug",
+    "category": "CSS: layout / alignment / sizing",
+    "explanation": "Updated attorney cards/roles, added award badges, styled form select fields, and updated YouTube IDs."
+  },
+  {
+    "id": "6c8d3c6-feeds-cleanup",
+    "section": "audit",
+    "date": "2026-11-03",
+    "author": "AshJanus",
+    "source": "6c8d3c6",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/6c8d3c6",
+    "extraLinks": [
+      {
+        "label": "7ad8da1",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/7ad8da1"
+      },
+      {
+        "label": "d2e5c7c",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/d2e5c7c"
+      },
+      {
+        "label": "c8a0048",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/c8a0048"
+      },
+      {
+        "label": "36cd72e",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/36cd72e"
+      },
+      {
+        "label": "b258516",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/b258516"
+      },
+      {
+        "label": "6c543a2",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/6c543a2"
+      }
+    ],
+    "title": "Sync YouTube RSS feeds, retire family-law links, and update redirects",
+    "files": "_plugins/xml_to_json.rb, _data/youtube_feed_podcast.json, _data/desktop-menu.yml, vercel.json",
+    "verdict": "scope",
+    "category": "Video / embeds / sliders / animation",
+    "explanation": "Added YouTube RSS-to-JSON plugin for podcast/shorts feeds, pruned family-law nav links, and tuned redirects."
+  },
+  {
+    "id": "5a17047-bottom-nav",
+    "section": "audit",
+    "date": "2026-11-04",
+    "author": "pushkarninja",
+    "source": "5a17047",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5a17047",
+    "extraLinks": [
+      {
+        "label": "126dbc1",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/126dbc1"
+      },
+      {
+        "label": "a79d692",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a79d692"
+      }
+    ],
+    "title": "Fix mobile bottom navigation, case result spacing, and add missing videos",
+    "files": "assets/css/_nav.scss, assets/css/_internals.scss, _pageshtml/case-results.md, _pageshtml/video-center.md",
+    "verdict": "bug",
+    "category": "CSS: spacing / padding / margins",
+    "explanation": "Fixed mobile sticky bottom bar alignment, adjusted internal SCSS spacing, and added missing podcast/videos."
+  },
+  {
+    "id": "a0d7821-gliders-gsap",
+    "section": "audit",
+    "date": "2026-11-04",
+    "author": "AshJanus",
+    "source": "a0d7821",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a0d7821",
+    "extraLinks": [
+      {
+        "label": "7a7a692",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/7a7a692"
+      },
+      {
+        "label": "a1b5681",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a1b5681"
+      },
+      {
+        "label": "8c43fb9",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/8c43fb9"
+      }
+    ],
+    "title": "Update Areas Served WebP layout, GSAP animations, gliders, and tablet CSS",
+    "files": "assets/js/gsap-animations.js, assets/js/mobilescripts.js, assets/css/_homepage.scss, _areas-served/",
+    "verdict": "bug",
+    "category": "Mobile / responsive layout",
+    "explanation": "Made case result phones clickable, updated responsive images/gliders, and added pre-paint animation guard."
+  },
+  {
+    "id": "2b00b99-modular-pa",
+    "section": "audit",
+    "date": "2026-11-05",
+    "author": "AshJanus",
+    "source": "2b00b99",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/2b00b99",
+    "extraLinks": [
+      {
+        "label": "541f27e",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/541f27e"
+      },
+      {
+        "label": "303488d",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/303488d"
+      },
+      {
+        "label": "c7480f5",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/c7480f5"
+      },
+      {
+        "label": "60d926c",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/60d926c"
+      },
+      {
+        "label": "48f94e1",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/48f94e1"
+      },
+      {
+        "label": "d3fe5ca",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/d3fe5ca"
+      }
+    ],
+    "title": "Migrate practice areas to modular sections, split _spanishhtml, and tune search",
+    "files": "_spanishhtml/, scripts/migrate-pa-body.rb, _includes/pa-sections.html, assets/js/search.js",
+    "verdict": "scope",
+    "category": "Admin panel / CMS fields / frontmatter",
+    "explanation": "Moved Spanish pages to _spanishhtml, converted practice areas to modular sections, and refined scroll/search."
+  },
+  {
+    "id": "9aa607d-cms-widgets",
+    "section": "audit",
+    "date": "2026-11-05",
+    "author": "AshJanus",
+    "source": "9aa607d",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/9aa607d",
+    "extraLinks": [
+      {
+        "label": "68c8ec6",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/68c8ec6"
+      },
+      {
+        "label": "7a0ad07",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/7a0ad07"
+      },
+      {
+        "label": "56a5915",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/56a5915"
+      },
+      {
+        "label": "76663c1",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/76663c1"
+      },
+      {
+        "label": "63a4b66",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/63a4b66"
+      },
+      {
+        "label": "1674773",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/1674773"
+      }
+    ],
+    "title": "Update Decap CMS widgets, CTA component, attorney video include, and sitemap URL",
+    "files": "admin/config.yml, admin/cms-cta-component.js, _includes/attorney-video.html, _misc/sitemap.md",
+    "verdict": "scope",
+    "category": "Admin panel / CMS fields / frontmatter",
+    "explanation": "Updated admin/config.yml & cms-cta-component.js, extracted attorney-video.html, and renamed sitemap to /sitemap/."
+  },
+  {
+    "id": "a6eb8c6-nc-map",
+    "section": "audit",
+    "date": "2026-11-13",
+    "author": "David Vélez Álvarez",
+    "source": "a6eb8c6",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a6eb8c6",
+    "extraLinks": [
+      {
+        "label": "f1075e1",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/f1075e1"
+      },
+      {
+        "label": "a2c6fe6",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a2c6fe6"
+      },
+      {
+        "label": "00aab2c",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/00aab2c"
+      }
+    ],
+    "title": "Fix NC county map SVG geography, labels, Durham coverage, and YouTube feeds",
+    "files": "_includes/counties-map.html, assets/js/counties-map.js, assets/css/_homepage.scss, _data/youtube_feed_shorts.json",
+    "verdict": "bug",
+    "category": "CSS: layout / alignment / sizing",
+    "explanation": "Corrected county boundaries/labels in counties-map.html, restored Durham County, and synced YouTube feeds."
+  },
+  {
+    "id": "e6cdb8b-drone-handout",
+    "section": "audit",
+    "date": "2026-11-16",
+    "author": "AshJanus",
+    "source": "e6cdb8b",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/e6cdb8b",
+    "extraLinks": [
+      {
+        "label": "b86a15a",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/b86a15a"
+      },
+      {
+        "label": "89010bb",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/89010bb"
+      }
+    ],
+    "title": "Update homepage drone video, add Forsyth PDF, and wire Formspree download form",
+    "files": "_pageshtml/index.md, assets/images/gb-flyover-video.mp4, assets/pdfs/forsyth-court-handout.pdf",
+    "verdict": "scope",
+    "category": "Video / embeds / sliders / animation",
+    "explanation": "Replaced drone video asset, uploaded forsyth-court-handout.pdf, and wired homepage guide form to Formspree."
+  },
+  {
+    "id": "c8ce568-gtm-callrail",
+    "section": "audit",
+    "date": "2026-11-17",
+    "author": "AndrewWardFuel",
+    "source": "c8ce568",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/c8ce568",
+    "extraLinks": [
+      {
+        "label": "b7e618b",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/b7e618b"
+      },
+      {
+        "label": "eb06bec",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/eb06bec"
+      }
+    ],
+    "title": "Configure Google Tag Manager and CallRail dynamic number insertion",
+    "files": "_includes/google-analytics.html, _includes/additional-scripts.html",
+    "verdict": "scope",
+    "category": "Console errors / build / W3C / PageSpeed",
+    "explanation": "Added GTM-PWL3TNC8 in google-analytics.html and CallRail swap.js in additional-scripts.html via CMS."
+  },
+  {
+    "id": "5c021e6-html-sitemap",
+    "section": "audit",
+    "date": "2026-12-04",
+    "author": "Garrett Schmitt",
+    "source": "5c021e6",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5c021e6",
+    "title": "Replace manual HTML sitemap sections with collection-driven include",
+    "files": "_includes/html-sitemap.html, _misc/sitemap.md",
+    "verdict": "scope",
+    "category": "Redirects / sitemap / URLs",
+    "explanation": "Added _includes/html-sitemap.html to auto-group all collections into collapsible sitemap sections."
+  },
+  {
+    "id": "cd0f6f6-initial-copy",
+    "section": "content",
+    "date": "2026-10-12",
+    "author": "pushkarninja",
+    "source": "cd0f6f6",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/cd0f6f6",
+    "extraLinks": [
+      {
+        "label": "8530c05",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/8530c05"
+      },
+      {
+        "label": "b3f2843",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/b3f2843"
+      }
+    ],
+    "title": "Update case results summaries and initial practice-area copy",
+    "files": "_pageshtml/case-results.md, _practicearea/",
+    "verdict": "scope",
+    "explanation": "Populated initial case result summaries and practice-area Markdown copy across service pages."
+  },
+  {
+    "id": "4e4f775-es-doc-copy",
+    "section": "content",
+    "date": "2026-10-21",
+    "author": "pushkarninja",
+    "source": "4e4f775",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/4e4f775",
+    "extraLinks": [
+      {
+        "label": "3f1e78b",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/3f1e78b"
+      },
+      {
+        "label": "93d4aa7",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/93d4aa7"
+      },
+      {
+        "label": "5bcda21",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5bcda21"
+      },
+      {
+        "label": "f311535",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/f311535"
+      },
+      {
+        "label": "41b6837",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/41b6837"
+      },
+      {
+        "label": "8918eb9",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/8918eb9"
+      }
+    ],
+    "title": "Populate Spanish copy, legal disclaimers, phone numbers, and doc-sourced content",
+    "files": "_spanish-practicearea/, _misc/disclaimer.md, _practicearea/, _areas-served/",
+    "verdict": "scope",
+    "explanation": "Added scraped Spanish pages, updated disclaimer copy, phone numbers, and Trello doc-sourced text."
+  },
+  {
+    "id": "5abf20e-typos-brand",
+    "section": "content",
+    "date": "2026-10-26",
+    "author": "pushkarninja",
+    "source": "5abf20e",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/5abf20e",
+    "extraLinks": [
+      {
+        "label": "1c29273",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/1c29273"
+      }
+    ],
+    "title": "Fix spelling errors and update Greenwood Bennett PLLC firm name strings",
+    "files": "_blogposts/, _pageshtml/testimonials.md, _pageshtml/index.md, _config.yml",
+    "verdict": "bug",
+    "explanation": "Corrected spelling issues across articles/testimonials and updated firm name mentions across templates."
+  },
+  {
+    "id": "aaf063e-ctas-attorney-links",
+    "section": "content",
+    "date": "2026-10-28",
+    "author": "David Vélez Álvarez",
+    "source": "aaf063e",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/aaf063e",
+    "extraLinks": [
+      {
+        "label": "1482734",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/1482734"
+      }
+    ],
+    "title": "Add inline CTAs to Criminal Defense/DUI pages and link attorney practice areas",
+    "files": "_practicearea/practice-areas-criminal-defense.md, _practicearea/practice-areas-dui-dwi-attorney.md, _attorneys/",
+    "verdict": "scope",
+    "explanation": "Added consultation CTA blocks and linked attorney bio practice-area lists to their service pages."
+  },
+  {
+    "id": "3681231-address-grammar",
+    "section": "content",
+    "date": "2026-10-29",
+    "author": "David Vélez Álvarez",
+    "source": "3681231",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/3681231",
+    "extraLinks": [
+      {
+        "label": "d9e3167",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/d9e3167"
+      },
+      {
+        "label": "3adeecb",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/3adeecb"
+      }
+    ],
+    "title": "Align office address with Google Business Profile and fix form grammar",
+    "files": "_includes/footer.html, _includes/es-footer.html, _includes/form.html, _pageshtml/contact.md",
+    "verdict": "bug",
+    "explanation": "Standardized 'One Salem Tower, 119 Brookstown Ave #300' address, fixed form copy, and moved PA videos."
+  },
+  {
+    "id": "4596df4-seo-spellcheck",
+    "section": "content",
+    "date": "2026-10-31",
+    "author": "David Vélez Álvarez",
+    "source": "4596df4",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/4596df4",
+    "extraLinks": [
+      {
+        "label": "bb0207a",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/bb0207a"
+      },
+      {
+        "label": "3036b04",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/3036b04"
+      }
+    ],
+    "title": "Fix meta description spacing, Spanish SEO labels, and round-1 spelling",
+    "files": "_spanish-practicearea/, _pageshtml/, _blogposts/, _areas-served/",
+    "verdict": "bug",
+    "explanation": "Removed stray English labels from Spanish meta descriptions, fixed spacing, and ran spell check."
+  },
+  {
+    "id": "05f7426-brand-markdown",
+    "section": "content",
+    "date": "2026-11-04",
+    "author": "David Vélez Álvarez",
+    "source": "05f7426",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/05f7426",
+    "extraLinks": [
+      {
+        "label": "47fe054",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/47fe054"
+      },
+      {
+        "label": "1f96465",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/1f96465"
+      },
+      {
+        "label": "419e42b",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/419e42b"
+      }
+    ],
+    "title": "Standardize Greenwood Bennett PLLC branding, punctuation, and Markdown spacing",
+    "files": "_areas-served/, _blogposts/, _practicearea/, _pageshtml/testimonials.md",
+    "verdict": "bug",
+    "explanation": "Replaced remaining Greenwood Law Firm copy, standardized punctuation/addresses, and cleaned Markdown spacing."
+  },
+  {
+    "id": "8458079-copy-proofread",
+    "section": "content",
+    "date": "2026-11-05",
+    "author": "AshJanus",
+    "source": "8458079",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/8458079",
+    "extraLinks": [
+      {
+        "label": "0d88675",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/0d88675"
+      },
+      {
+        "label": "9fac3a2",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/9fac3a2"
+      },
+      {
+        "label": "74a0de7",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/74a0de7"
+      },
+      {
+        "label": "b20b633",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/b20b633"
+      },
+      {
+        "label": "d4cf542",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/d4cf542"
+      },
+      {
+        "label": "68beceb",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/68beceb"
+      },
+      {
+        "label": "46b004e",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/46b004e"
+      }
+    ],
+    "title": "Refine attorneys CTA, drug charges copy, area-served text, and post-review spelling",
+    "files": "_pageshtml/index.md, _practicearea/practice-areas-criminal-defense-drug-offenses.md, _areas-served/, _attorneys/",
+    "verdict": "scope",
+    "explanation": "Updated homepage/attorney CTAs, drug offense copy, Areas Served intros, testimonials, and final proofreads."
+  },
+  {
+    "id": "092d1e1-client-nov13",
+    "section": "content",
+    "date": "2026-11-13",
+    "author": "David Vélez Álvarez",
+    "source": "092d1e1",
+    "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/092d1e1",
+    "extraLinks": [
+      {
+        "label": "1660464",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/1660464"
+      },
+      {
+        "label": "0aad2a4",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/0aad2a4"
+      },
+      {
+        "label": "72bd9f0",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/72bd9f0"
+      },
+      {
+        "label": "a2c6fe6",
+        "url": "https://github.com/Fuelweb/greenwood-law-firm/commit/a2c6fe6"
+      }
+    ],
+    "title": "Apply client copy updates to homepage hero, drone card, and Morgan Bennett bio/reviews",
+    "files": "_pageshtml/index.md, _attorneys/attorney-morgan-e-bennett.md, _pageshtml/testimonials.md",
+    "verdict": "scope",
+    "explanation": "Updated homepage H1/subtitle, Forsyth guide copy, Morgan's Managing Partner title/bio, and added reviews."
+  }
+];
+
+    const totalCount = AUDIT_ITEMS.length;
+    const bugCount = AUDIT_ITEMS.filter(i => i.verdict === 'bug').length;
+    const scopeCount = AUDIT_ITEMS.filter(i => i.verdict === 'scope').length;
+    const regCount = AUDIT_ITEMS.filter(i => i.verdict === 'regression').length;
+
+    const auditTabItems = AUDIT_ITEMS.filter(i => i.section === 'audit');
+    const contentTabItems = AUDIT_ITEMS.filter(i => i.section === 'content');
+
+    document.getElementById('kpiTotal').textContent = totalCount;
+    document.getElementById('kpiBugs').textContent = bugCount;
+    document.getElementById('kpiScope').textContent = scopeCount;
+    document.getElementById('kpiReg').textContent = regCount;
+
+    document.getElementById('tabCntAudit').textContent = auditTabItems.length;
+    document.getElementById('tabCntContent').textContent = contentTabItems.length;
+
+    let activeTab = 'audit';
+    let activeVerdict = 'all';
+    let activeCategory = 'all';
+
+    const filterBar = document.getElementById('filterBar');
+    const categorySel = document.getElementById('categoryFilter');
+    const authorSel = document.getElementById('authorFilter');
+    const searchInput = document.getElementById('searchInput');
+    const auditList = document.getElementById('auditList');
+    const showingCount = document.getElementById('showingCount');
+    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+
+    function esc(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function populateAuditFilters() {
+      document.getElementById('cntAll').textContent = auditTabItems.length;
+      document.getElementById('cntBug').textContent = auditTabItems.filter(i => i.verdict === 'bug').length;
+      document.getElementById('cntScope').textContent = auditTabItems.filter(i => i.verdict === 'scope').length;
+      document.getElementById('cntReg').textContent = auditTabItems.filter(i => i.verdict === 'regression').length;
+      document.getElementById('cntDisclosed').textContent = auditTabItems.filter(i => i.disclosed).length;
+
+      const catMap = new Map();
+      auditTabItems.forEach(i => {
+        if (i.category) catMap.set(i.category, (catMap.get(i.category) || 0) + 1);
+      });
+      categorySel.innerHTML = '<option value="all">All categories</option>';
+      [...catMap.keys()].sort().forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = `${cat} (${catMap.get(cat)})`;
+        categorySel.appendChild(opt);
+      });
+      categorySel.value = activeCategory;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'));
+      filterBar.classList.toggle('hidden', tab === 'content');
+      if (tab === 'audit') populateAuditFilters();
+      renderList();
+    }
+
+    function setVerdict(v) {
+      activeVerdict = v;
+      document.querySelectorAll('.filter-chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.verdict === v ? 'true' : 'false'));
+    }
+
+    function verdictTag(v) {
+      if (v === 'bug') return '<span class="tag tag-bug">Actual Bug</span>';
+      if (v === 'scope') return '<span class="tag tag-scope">Design / Scope</span>';
+      return '<span class="tag tag-reg">Regression</span>';
+    }
+
+    function renderList() {
+      const tabItems = AUDIT_ITEMS.filter(i => i.section === activeTab);
+      let filtered = tabItems;
+
+      if (activeTab === 'audit') {
+        const authorVal = authorSel.value;
+        const q = searchInput.value.trim().toLowerCase();
+        filtered = tabItems.filter(item => {
+          if (activeVerdict === 'disclosed' && !item.disclosed) return false;
+          else if (activeVerdict !== 'all' && activeVerdict !== 'disclosed' && item.verdict !== activeVerdict) return false;
+          if (activeCategory !== 'all' && item.category !== activeCategory) return false;
+          if (authorVal !== 'all' && item.author !== authorVal) return false;
+          if (q) {
+            const hay = `${item.title} ${item.files} ${item.explanation} ${item.source} ${item.category || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        const hasFilter = activeVerdict !== 'all' || activeCategory !== 'all' || authorVal !== 'all' || q !== '';
+        resetFiltersBtn.classList.toggle('hidden', !hasFilter);
+      } else {
+        resetFiltersBtn.classList.add('hidden');
+      }
+
+      showingCount.textContent = `Showing ${filtered.length} of ${tabItems.length} items`;
+
+      if (filtered.length === 0) {
+        auditList.innerHTML = `<div class="py-10 text-center text-sm text-[var(--muted)]">No matching items.</div>`;
+        return;
+      }
+
+      auditList.innerHTML = filtered.map(item => `
+        <article class="item-row flex flex-col gap-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${verdictTag(item.verdict)}
+              ${item.disclosed ? '<span class="tag tag-info">Pre-Disclosed</span>' : ''}
+              ${item.section === 'audit' && item.category ? `<span class="tag tag-muted">${esc(item.category)}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-2 text-xs font-medium text-[var(--muted)] tabular">
+              <span>${esc(item.author)}</span>
+              <span>·</span>
+              <span>${esc(item.date)}</span>
+              <a class="font-bold underline" style="color: var(--accent-dark);" href="${esc(item.url)}" target="_blank" rel="noopener">${esc(item.source)} ↗</a>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mt-0.5">
+            <h3 class="text-[15px] font-bold m-0">${esc(item.title)}</h3>
+            <p class="text-[13.5px] text-[var(--muted)] m-0">${esc(item.explanation)}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)] pt-0.5">
+            <code>${esc(item.files)}</code>
+            ${item.extraLinks && item.extraLinks.length ? item.extraLinks.map(l => `<a class="underline hover:text-[var(--fg)]" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join(' ') : ''}
+          </div>
+        </article>
+      `).join('');
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('[data-jump]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [tab, verdict] = btn.dataset.jump.split(':');
+        activeCategory = 'all';
+        setVerdict(verdict);
+        switchTab(tab);
+        filterBar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    document.querySelectorAll('.filter-chips button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setVerdict(btn.dataset.verdict);
+        renderList();
+      });
+    });
+
+    categorySel.addEventListener('change', () => {
+      activeCategory = categorySel.value;
+      renderList();
+    });
+
+    authorSel.addEventListener('change', renderList);
+    searchInput.addEventListener('input', renderList);
+
+    resetFiltersBtn.addEventListener('click', () => {
+      activeCategory = 'all';
+      categorySel.value = 'all';
+      authorSel.value = 'all';
+      searchInput.value = '';
+      setVerdict('all');
+      renderList();
+    });
+
+    switchTab('audit');
+  </script>
+</body>
+</html>
